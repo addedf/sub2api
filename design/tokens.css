@@ -103,7 +103,7 @@
   --ac-dur-base: 250ms;
   --ac-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ac-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);  /* sheet 上滑回弹感 */
-  --ac-press-scale: 0.98;           /* active 按压反馈（替代触屏 hover） */
+  --ac-press-scale: 0.97;           /* active 按压反馈（替代触屏 hover，与三份 mockup 一致） */
 
   /* ---------- 层级 ---------- */
   --ac-z-header: 30;

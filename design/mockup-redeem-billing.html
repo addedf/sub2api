@@ -462,7 +462,10 @@
   /* ---------- 一次性彩带（Web Animations，播完即清场）---------- */
   function confetti(container) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const colors = ['#5E8F71', '#456B66', '#C09752', '#9FBFB8', '#F6F9F4'];
+    const dark = phone.classList.contains('dark');
+    const colors = dark
+      ? ['#9CC7A9', '#7FA5A0', '#D9BC85', '#9CC3BD', '#E9EDE6']
+      : ['#5E8F71', '#456B66', '#C09752', '#9FBFB8', '#F6F9F4'];
     const W = container.clientWidth, H = container.clientHeight;
     const cx = W / 2, cy = H * 0.3;
     for (let i = 0; i < 30; i++) {
