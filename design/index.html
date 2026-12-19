@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Sub2API · 移动端全流程交互 UI（暖阳轻快版 · 单文件可接后端）</title>
+<style>
+  /* ====================================================================
+   * Sub2API 移动端全流程单文件 UI · v2 暖阳轻快版
+   * 配色：暖杏奶油底 (#FFF8F3) × 珊瑚暖橙 (#F97352) · 樱花蜜粉 (#F26B94) · 晴空微风蓝 (#459BF5)
+   * 页面：登录 / 注册 / 首页 / 密钥 / 用量 / 账单与兑换 / 我的 + 全套 Bottom Sheets
+   * 接口：内置 Sub2ApiService 适配层（对齐 /api/v1/*），支持一键切真实后端
+   * ==================================================================== */
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    --font-sans: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 16px;
+    background: radial-gradient(circle at 18% 15%, #FFE9DF 0%, transparent 45%),
+                radial-gradient(circle at 82% 20%, #FFE6F0 0%, transparent 42%),
+                radial-gradient(circle at 55% 88%, #E4F2FF 0%, transparent 48%),
+                #F9EFE8;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    color: #2C1F1A;
+  }
+  body.stage-dark {
+    background: radial-gradient(circle at 20% 15%, #34211D 0%, transparent 45%),
+                radial-gradient(circle at 82% 22%, #321E28 0%, transparent 42%),
+                radial-gradient(circle at 55% 88%, #1B2738 0%, transparent 48%),
+                #140F10;
+  }
+
+  /* ---------- 顶部预览控制条（仅桌面端辅助快速跳页/换肤/切全屏，真机自动隐藏） ---------- */
+  .dev-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(12px);
+    border: 1px solid rgba(227, 207, 194, 0.7);
+    box-shadow: 0 6px 20px rgba(150, 95, 68, 0.08);
+    font-size: 12px; max-width: 100%;
+  }
+  body.stage-dark .dev-bar {
+    background: rgba(43, 34, 36, 0.86); border-color: rgba(83, 66, 70, 0.8); color: #E9DAD3;
+  }
+  .dev-bar .sep { width: 1px; height: 14px; background: rgba(162, 140, 129, 0.35); margin: 0 2px; }
+  .dev-pill {
+    height: 28px; padding: 0 10px; border-radius: 999px; border: none; cursor: pointer;
+    background: transparent; color: inherit; font-size: 12px; font-family: inherit; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 5px; transition: all .15s ease;
+  }
+  .dev-pill:hover { background: rgba(249, 115, 82, 0.12); }
+  .dev-pill.on { background: #F97352; color: #FFF; }
+  .swatch { width: 12px; height: 12px; border-radius: 999px; display: inline-block; border: 1.5px solid rgba(255,255,255,.8); }
+
+  /* ---------- 手机框 392×844（支持一键切真机全屏 WebApp 模式） ---------- */
+  .phone {
+    /* ===== Light Tokens (暖阳轻快版 · 内联自 tokens.css) ===== */
+    --ac-bg: #FFF8F3;               --ac-bg-sunken: #F7EDE5;
+    --ac-surface: #FFFFFF;          --ac-surface-raised: #FFFFFF;
+    --ac-surface-warm: #FFF1E6;
+    --ac-hero-grad: linear-gradient(135deg, #FFF1E6 0%, #FFEAF1 52%, #EAF4FF 100%);
+    --ac-border: #F2E4DA;           --ac-border-strong: #E3CFC2;
+
+    --ac-text: #2C1F1A;             --ac-text-secondary: #6F5A50;
+    --ac-text-tertiary: #A28C81;    --ac-text-disabled: #CEBEB5;
+    --ac-text-inverse: #FFFDFB;
+
+    --ac-coral: #F97352;  --ac-coral-soft: #FFEAE3;  --ac-coral-text: #C84727;
+    --ac-pink: #F26B94;   --ac-pink-soft: #FFE8F0;   --ac-pink-text: #C03E67;
+    --ac-blue: #459BF5;   --ac-blue-soft: #E7F3FF;   --ac-blue-text: #1F6EC4;
+
+    --ac-primary: #F97352;          --ac-primary-hover: #EE6240;
+    --ac-primary-active: #E05432;   --ac-on-primary: #FFFFFF;
+    --ac-primary-soft: #FFEAE3;     --ac-primary-soft-text: #C84727;
+    --ac-primary-200: #FFD1C2;      --ac-primary-300: #FFB099;
+
+    --ac-accent: #E68416;           --ac-accent-strong: #C66B06;   --ac-accent-soft: #FFF2D9;
+    --ac-success: #2EB886;          --ac-success-text: #1A875F;    --ac-success-soft: #E3F8EF;
+    --ac-warning: #F59E0B;          --ac-warning-text: #B45309;    --ac-warning-soft: #FEF3C7;
+    --ac-danger: #EF5B5B;           --ac-danger-text: #C53535;     --ac-danger-soft: #FEE8E8;
+
+    --ac-shadow-card: 0 4px 16px rgba(168, 108, 78, 0.06);
+    --ac-shadow-primary: 0 6px 18px color-mix(in srgb, var(--ac-primary) 28%, transparent);
+    --ac-shadow-sheet: 0 -8px 32px rgba(92, 54, 36, 0.13);
+
+    width: 392px; height: 844px; max-height: calc(100vh - 86px);
+    border-radius: 46px; padding: 10px;
+    background: #241B19;
+    box-shadow: 0 26px 72px rgba(92, 50, 32, 0.24), inset 0 0 0 2px #4A3935;
+    position: relative; flex: none;
+  }
+
+  /* 主色预设：樱花蜜粉 */
+  .phone[data-accent="pink"] {
+    --ac-primary: var(--ac-pink); --ac-primary-hover: #E55883; --ac-primary-active: #D64873;
+    --ac-primary-soft: var(--ac-pink-soft); --ac-primary-soft-text: var(--ac-pink-text);
+    --ac-primary-200: #FFC8DA; --ac-primary-300: #FFA3C0;
+  }
+  /* 主色预设：晴空微风蓝 */
+  .phone[data-accent="blue"] {
+    --ac-primary: var(--ac-blue); --ac-primary-hover: #3189E6; --ac-primary-active: #2278D4;
+    --ac-primary-soft: var(--ac-blue-soft); --ac-primary-soft-text: var(--ac-blue-text);
+    --ac-primary-200: #BFE0FF; --ac-primary-300: #8FC7FF;
+  }
+
+  /* 暗色主题：暖夜可可底 */
+  .phone.dark {
+    --ac-bg: #1D1718;               --ac-bg-sunken: #151011;
+    --ac-surface: #271F21;          --ac-surface-raised: #31272A;
+    --ac-surface-warm: #32241F;
+    --ac-hero-grad: linear-gradient(135deg, #35231F 0%, #34212A 52%, #1F2936 100%);
+    --ac-border: #3D3134;           --ac-border-strong: #534246;
+
+    --ac-text: #FBF2EE;             --ac-text-secondary: #C9B5AC;
+    --ac-text-tertiary: #927E76;    --ac-text-disabled: #61504B;
+    --ac-text-inverse: #231A1B;
+
+    --ac-coral: #FF9478;  --ac-coral-soft: #3E2620;  --ac-coral-text: #FFB6A1;
+    --ac-pink: #FF8EB0;   --ac-pink-soft: #3D232C;   --ac-pink-text: #FFB3CA;
+    --ac-blue: #74B9FF;   --ac-blue-soft: #1E2F42;   --ac-blue-text: #A6D3FF;
+
+    --ac-primary: var(--ac-coral);  --ac-primary-hover: #FFA38A;
+    --ac-primary-active: #FFB19C;   --ac-on-primary: #26100A;
+    --ac-primary-soft: var(--ac-coral-soft); --ac-primary-soft-text: var(--ac-coral-text);
+    --ac-primary-200: #4A3029;      --ac-primary-300: #70453A;
+
+    --ac-accent: #FBB74B;           --ac-accent-strong: #FCC973;   --ac-accent-soft: #3C2E1B;
+    --ac-success: #5ED6A8;          --ac-success-text: #7BE2BA;    --ac-success-soft: #1E352C;
+    --ac-warning: #FBBF24;          --ac-warning-text: #FCD34D;    --ac-warning-soft: #3A2E1A;
+    --ac-danger: #F98686;           --ac-danger-text: #FCA5A5;     --ac-danger-soft: #3D2425;
+
+    --ac-shadow-card: 0 4px 16px rgba(0,0,0,.3);
+    --ac-shadow-primary: 0 6px 18px rgba(0,0,0,.32);
+    --ac-shadow-sheet: 0 -8px 32px rgba(0,0,0,.5);
+  }
+  .phone.dark[data-accent="pink"] {
+    --ac-primary: var(--ac-pink); --ac-on-primary: #2A0E18;
+    --ac-primary-soft: var(--ac-pink-soft); --ac-primary-soft-text: var(--ac-pink-text);
+    --ac-primary-200: #492835; --ac-primary-300: #6E3A4E;
+  }
+  .phone.dark[data-accent="blue"] {
+    --ac-primary: var(--ac-blue); --ac-on-primary: #0B1E33;
+    --ac-primary-soft: var(--ac-blue-soft); --ac-primary-soft-text: var(--ac-blue-text);
+    --ac-primary-200: #23384F; --ac-primary-300: #325378;
+  }
+
+  /* 全屏真机模式（手动开启或手机宽度 <= 480px 自动生效） */
+  body.fullbleed { padding: 0; gap: 0; }
+  body.fullbleed .dev-bar { position: fixed; top: 8px; right: 8px; z-index: 999; opacity: .85; transform: scale(.9); transform-origin: top right; }
+  body.fullbleed .phone { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding: 0; box-shadow: none; background: none; }
+  body.fullbleed .screen { border-radius: 0; }
+  @media (max-width: 480px) {
+    body { padding: 0; gap: 0; }
+    .dev-bar { display: none !important; }
+    .phone { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding: 0; box-shadow: none; background: none; }
+    .screen { border-radius: 0 !important; }
+  }
+
+  .phone, .phone * {
+    transition: background-color .22s cubic-bezier(.2,0,0,1), color .22s cubic-bezier(.2,0,0,1), border-color .22s cubic-bezier(.2,0,0,1);
+  }
+
+  /* ---------- 屏幕容器 ---------- */
+  .screen {
+    height: 100%; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--ac-bg); border-radius: 36px; color: var(--ac-text);
+    position: relative;
+  }
+  [hidden] { display: none !important; }
+
+  /* ---------- 微动效规范：按压回弹 0.97 + 入场 250ms ---------- */
+  .press { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .press:active { transform: scale(.97); }
+  .press { transition: transform .15s cubic-bezier(.2,0,0,1), background-color .22s cubic-bezier(.2,0,0,1), color .22s cubic-bezier(.2,0,0,1), border-color .22s cubic-bezier(.2,0,0,1); }
+  .press:not(:active) { transition-timing-function: cubic-bezier(.34,1.56,.64,1), cubic-bezier(.2,0,0,1), cubic-bezier(.2,0,0,1), cubic-bezier(.2,0,0,1); }
+
+  .reveal { animation: rise .25s cubic-bezier(.2,0,0,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { animation: none !important; }
+    .lamp { animation: none !important; }
+  }
+
+  /* ---------- 通用基础控件 ---------- */
+  .card {
+    background: var(--ac-surface); border: 1px solid var(--ac-border);
+    border-radius: 20px; box-shadow: var(--ac-shadow-card); padding: 16px;
+  }
+  .hero-surface {
+    background: var(--ac-hero-grad); border: 1px solid var(--ac-border);
+    border-radius: 22px; box-shadow: var(--ac-shadow-card); position: relative; overflow: hidden;
+  }
+  .btn {
+    height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: none; border-radius: 16px; font-size: 14px; font-weight: 600; font-family: inherit; padding: 0 18px;
+  }
+  .btn-primary { background: var(--ac-primary); color: var(--ac-on-primary); box-shadow: var(--ac-shadow-primary); }
+  .btn-primary:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+  .btn-ghost { background: var(--ac-primary-soft); color: var(--ac-primary-soft-text); }
+  .btn-soft-blue { background: var(--ac-blue-soft); color: var(--ac-blue-text); }
+  .btn-soft-pink { background: var(--ac-pink-soft); color: var(--ac-pink-text); }
+  .btn-danger { background: var(--ac-danger-soft); color: var(--ac-danger-text); }
+  .btn-outline { background: var(--ac-surface); color: var(--ac-text); border: 1px solid var(--ac-border-strong); }
+  .btn-sm { height: 36px; padding: 0 14px; border-radius: 14px; font-size: 13px; }
+  .w-full { width: 100%; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 500; color: var(--ac-text-secondary); display: flex; justify-content: space-between; align-items: center; }
+  .input-box {
+    height: 46px; display: flex; align-items: center; gap: 10px;
+    background: var(--ac-surface); border: 1.5px solid var(--ac-border); border-radius: 16px;
+    padding: 0 14px; color: var(--ac-text-tertiary);
+  }
+  .input-box:focus-within { border-color: var(--ac-primary); background: var(--ac-surface-raised); }
+  .input-box input, .input-box select {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 16px; font-family: inherit; color: var(--ac-text); min-width: 0;
+  }
+  .input-box input::placeholder { color: var(--ac-text-disabled); }
+
+  /* 彩色小方块图标底（橙 / 粉 / 蓝 / 绿 / 金） */
+  .tile { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; }
+  .tile-coral { background: var(--ac-coral-soft); color: var(--ac-coral-text); }
+  .tile-pink  { background: var(--ac-pink-soft);  color: var(--ac-pink-text); }
+  .tile-blue  { background: var(--ac-blue-soft);  color: var(--ac-blue-text); }
+  .tile-mint  { background: var(--ac-success-soft); color: var(--ac-success-text); }
+  .tile-amber { background: var(--ac-accent-soft);  color: var(--ac-accent); }
+
+  .badge-pill {
+    display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+    border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .badge-coral { background: var(--ac-coral-soft); color: var(--ac-coral-text); }
+  .badge-pink  { background: var(--ac-pink-soft);  color: var(--ac-pink-text); }
+  .badge-blue  { background: var(--ac-blue-soft);  color: var(--ac-blue-text); }
+  .badge-mint  { background: var(--ac-success-soft); color: var(--ac-success-text); }
+  .badge-amber { background: var(--ac-warning-soft); color: var(--ac-warning-text); }
+
+  /* 分段与筛选 Chips */
+  .seg { display: flex; gap: 4px; background: var(--ac-bg-sunken); border-radius: 16px; padding: 4px; }
+  .seg button {
+    flex: 1; height: 36px; border: none; border-radius: 12px; background: transparent;
+    color: var(--ac-text-secondary); font-size: 13px; font-weight: 600; font-family: inherit;
+  }
+  .seg button.active { background: var(--ac-surface-raised); color: var(--ac-primary); box-shadow: var(--ac-shadow-card); }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid transparent;
+    background: var(--ac-bg-sunken); color: var(--ac-text-secondary);
+    font-size: 13px; font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip.active { background: var(--ac-primary-soft); color: var(--ac-primary-soft-text); border-color: color-mix(in srgb, var(--ac-primary) 22%, transparent); font-weight: 600; }
+
+  /* ============ 认证视图（登录 & 注册，全屏无底部 TabBar） ============ */
+  .auth-wrap {
+    flex: 1; overflow-y: auto; scrollbar-width: none; padding: 20px 18px 28px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .auth-wrap::-webkit-scrollbar { display: none; }
+  .auth-wrap > *, .page-stack > * { flex-shrink: 0; }
+  .wechat-btn {
+    height: 46px; width: 100%; border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--ac-success) 28%, var(--ac-border));
+    background: var(--ac-success-soft); color: var(--ac-success-text);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14px; font-family: inherit; font-weight: 600;
+  }
+  .divider { display: flex; align-items: center; gap: 10px; color: var(--ac-text-tertiary); font-size: 12px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--ac-border); }
+
+  /* ============ 主应用骨架（Header + 内容区 + 5 项 TabBar） ============ */
+  .app-shell { flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%; }
+  .app-header {
+    flex: none; display: flex; align-items: center; justify-content: space-between;
+    height: 54px; padding: 0 16px; padding-top: env(safe-area-inset-top, 0px);
+    background: color-mix(in srgb, var(--ac-bg) 90%, transparent);
+    backdrop-filter: blur(10px); z-index: 30;
+  }
+  .app-header h1 { font-size: 21px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; display: flex; align-items: center; gap: 6px; }
+  .app-header h1 small { font-size: 13px; font-weight: 500; color: var(--ac-text-tertiary); }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 40px; height: 40px; display: grid; place-items: center;
+    border: none; border-radius: 14px; background: transparent; color: var(--ac-text-secondary);
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 999px;
+    background: linear-gradient(135deg, #F97352, #F26B94); color: #FFF;
+    display: grid; place-items: center; font-size: 13px; font-weight: 600;
+    box-shadow: 0 3px 10px rgba(249, 115, 82, 0.25);
+  }
+
+  .tab-views { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 8px 16px 24px; }
+  .tab-views::-webkit-scrollbar { display: none; }
+  .page-stack { display: flex; flex-direction: column; gap: 16px; }
+
+  .section-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+  .section-head h2 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .section-link { font-size: 13px; color: var(--ac-primary); background: none; border: none; font-family: inherit; font-weight: 500; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; }
+
+  /* ---------- 首页组件 ---------- */
+  .balance-card { padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .balance-top { display: flex; align-items: center; justify-content: space-between; }
+  .balance-label { font-size: 12px; color: var(--ac-text-secondary); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .refresh-ico.spinning { animation: spin .6s cubic-bezier(.2,0,0,1); }
+  .balance-value {
+    font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em;
+    color: var(--ac-accent); font-variant-numeric: tabular-nums;
+    display: flex; align-items: baseline; gap: 4px;
+  }
+  .balance-value .cny { font-size: 18px; font-weight: 600; opacity: .88; }
+  .balance-actions { display: flex; gap: 10px; margin-top: 4px; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .stat-head { display: flex; align-items: center; justify-content: space-between; }
+  .stat-ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; }
+  .stat .num { font-size: 23px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .num small { font-size: 12px; font-weight: 500; color: var(--ac-text-tertiary); margin-left: 2px; }
+  .stat .lbl { font-size: 12px; color: var(--ac-text-tertiary); }
+
+  .spark { display: flex; align-items: flex-end; gap: 8px; height: 68px; padding-top: 6px; }
+  .spark .bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; cursor: pointer; }
+  .spark .bar { width: 100%; border-radius: 8px 8px 4px 4px; background: var(--ac-blue-soft); border: 1px solid color-mix(in srgb, var(--ac-blue) 22%, transparent); transition: all .2s ease; }
+  .spark .bar-col.active .bar { background: linear-gradient(180deg, var(--ac-primary), var(--ac-pink)); border-color: transparent; }
+  .spark .day-lbl { font-size: 11px; color: var(--ac-text-tertiary); }
+  .spark .bar-col.active .day-lbl { color: var(--ac-primary); font-weight: 600; }
+
+  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .quick-item {
+    display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 4px;
+    background: var(--ac-surface); border: 1px solid var(--ac-border); border-radius: 18px;
+    font-family: inherit; color: var(--ac-text-secondary); box-shadow: var(--ac-shadow-card);
+  }
+  .quick-item span:last-child { font-size: 12px; font-weight: 500; }
+
+  .announce-card {
+    background: var(--ac-surface-warm); border: 1px solid var(--ac-border);
+    border-radius: 20px; padding: 13px 15px; display: flex; gap: 12px; align-items: flex-start;
+  }
+
+  /* ---------- 密钥页组件（呼吸灯 + 左滑操作） ---------- */
+  .lamp { width: 9px; height: 9px; border-radius: 999px; flex: none; display: inline-block; }
+  .lamp-ok   { background: var(--ac-success); animation: breathOk 2.4s cubic-bezier(.2,0,0,1) infinite; }
+  .lamp-warn { background: var(--ac-warning); animation: breathWarn 1.2s cubic-bezier(.2,0,0,1) infinite; }
+  .lamp-dead { background: var(--ac-text-disabled); animation: breathDead 3.6s ease-in-out infinite; }
+  @keyframes breathOk   { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac-success) 42%, transparent); } 55% { box-shadow: 0 0 0 7px transparent; } }
+  @keyframes breathWarn { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac-warning) 55%, transparent); } 55% { box-shadow: 0 0 0 6px transparent; } }
+  @keyframes breathDead { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  .row-wrap { position: relative; border-radius: 20px; overflow: hidden; }
+  .row-actions { position: absolute; inset: 0 0 0 auto; display: flex; align-items: stretch; }
+  .act {
+    width: 62px; border: none; font-family: inherit; color: #FFFFFF;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 11px; font-weight: 500; cursor: pointer;
+  }
+  .act-copy { background: var(--ac-blue); }
+  .act-edit { background: var(--ac-coral); }
+  .act-pause { background: var(--ac-warning); }
+  .act-del { background: var(--ac-danger); }
+
+  .row-card {
+    position: relative; min-height: 72px; padding: 13px 12px 13px 15px;
+    background: var(--ac-surface); border: 1px solid var(--ac-border); border-radius: 20px;
+    box-shadow: var(--ac-shadow-card); display: flex; align-items: center; gap: 10px;
+    transition: transform .25s cubic-bezier(.2,0,0,1);
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
+  }
+  .row-card.dragging { transition: none; cursor: grabbing; }
+  .row-card.open { transform: translateX(-248px); }
+  .copy-btn {
+    flex: none; width: 38px; height: 38px; border-radius: 13px; border: none;
+    background: var(--ac-blue-soft); color: var(--ac-blue-text);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .test-btn {
+    flex: none; height: 38px; padding: 0 10px; border-radius: 13px; border: none;
+    background: var(--ac-coral-soft); color: var(--ac-coral-text);
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+  }
+  .act-test { background: var(--ac-success); }
+  .copy-btn.copied { background: var(--ac-success-soft); color: var(--ac-success-text); animation: hapticPulse .3s cubic-bezier(.2,0,0,1); }
+  @keyframes hapticPulse { 50% { transform: scale(.9); } }
+
+  /* ---------- 用量页 & 账单页 & 兑换页组件 ---------- */
+  .progress-track { height: 8px; border-radius: 999px; background: var(--ac-bg-sunken); overflow: hidden; display: flex; }
+  .model-bar-row { display: flex; flex-direction: column; gap: 5px; }
+  .tx-list { display: flex; flex-direction: column; }
+  .tx { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 62px; border-bottom: 1px solid var(--ac-border); }
+  .tx:last-child { border-bottom: none; }
+
+  .code-input {
+    width: 100%; height: 48px; border-radius: 16px;
+    border: 1.5px solid var(--ac-border-strong); background: var(--ac-surface-raised);
+    padding: 0 16px; font-size: 17px; font-family: var(--font-mono);
+    letter-spacing: .06em; color: var(--ac-text); outline: none; text-align: center; text-transform: uppercase;
+  }
+  .code-input:focus { border-color: var(--ac-pink); }
+  .spinner { width: 18px; height: 18px; border-radius: 999px; border: 2.2px solid currentColor; border-top-color: transparent; animation: spin .7s linear infinite; display: inline-block; }
+  .ok-badge { width: 84px; height: 84px; border-radius: 999px; background: var(--ac-success-soft); display: grid; place-items: center; animation: popIn .45s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes popIn { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .ok-badge .ring { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .35s cubic-bezier(.2,0,0,1) .18s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 20px; z-index: 5; }
+
+  .amt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .amt-item {
+    padding: 12px 8px; border-radius: 16px; border: 1.5px solid var(--ac-border);
+    background: var(--ac-surface); text-align: center; cursor: pointer; position: relative;
+  }
+  .amt-item.active { border-color: var(--ac-primary); background: var(--ac-primary-soft); color: var(--ac-primary-soft-text); }
+  .amt-tag { position: absolute; top: -8px; right: 6px; background: var(--ac-pink); color: #FFF; font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 600; }
+
+  /* ---------- 我的页 ListCard ---------- */
+  .menu-card { padding: 0; overflow: hidden; }
+  .menu-row {
+    width: 100%; min-height: 58px; padding: 10px 15px; border: none; border-bottom: 1px solid var(--ac-border);
+    background: transparent; color: var(--ac-text); font-family: inherit; text-align: left;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .menu-row:last-child { border-bottom: none; }
+  .menu-main { flex: 1; min-width: 0; }
+  .menu-main .t { font-size: 15px; font-weight: 500; }
+  .menu-main .d { font-size: 12px; color: var(--ac-text-tertiary); margin-top: 1px; }
+
+  /* ---------- Bottom Sheet 弹层体系 ---------- */
+  .sheet-backdrop {
+    position: absolute; inset: 0; background: rgba(32, 18, 14, 0.42); backdrop-filter: blur(4px);
+    z-index: 50; display: flex; flex-direction: column; justify-content: flex-end;
+    animation: fadeIn .2s ease both;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet-panel {
+    max-height: 86%; background: var(--ac-surface-raised); border-radius: 24px 24px 0 0;
+    box-shadow: var(--ac-shadow-sheet); padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    animation: sheetUp .25s cubic-bezier(.32,.72,0,1) both;
+  }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+  .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--ac-border-strong); margin: 2px auto 4px; flex: none; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet-head h3 { font-size: 18px; font-weight: 600; }
+
+  /* ---------- Toast & TabBar ---------- */
+  .toast {
+    position: absolute; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%;
+    transform: translateX(-50%) translateY(-12px); opacity: 0; pointer-events: none;
+    max-width: calc(100% - 32px); white-space: nowrap;
+    background: var(--ac-surface-raised); color: var(--ac-text);
+    border: 1px solid var(--ac-border-strong); border-radius: 999px; box-shadow: var(--ac-shadow-sheet);
+    padding: 9px 16px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; z-index: 70;
+  }
+  .toast.show { animation: toastIn .25s cubic-bezier(.2,0,0,1) both; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+  .tabbar {
+    flex: none; display: flex; align-items: stretch; justify-content: space-around; gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--ac-surface-raised) 94%, transparent);
+    border-top: 1px solid var(--ac-border);
+    backdrop-filter: blur(10px); z-index: 40;
+  }
+  .tab {
+    flex: 1; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: none; background: none; font-family: inherit; color: var(--ac-text-tertiary); border-radius: 15px;
+  }
+  .tab span { font-size: 11px; font-weight: 500; }
+  .tab.active { color: var(--ac-primary-soft-text); background: var(--ac-primary-soft); }
+  .tab.active svg { color: var(--ac-primary); }
+  .tab.active span { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- 桌面快捷预览条（可直跳任意页面、切换粉/橙/蓝主色、明暗主题与全屏真机模式） -->
+<div class="dev-bar" id="devBar">
+  <button class="dev-pill on" data-jump="login">登录</button>
+  <button class="dev-pill" data-jump="register">注册</button>
+  <button class="dev-pill" data-jump="home">首页</button>
+  <button class="dev-pill" data-jump="keys">密钥</button>
+  <button class="dev-pill" data-jump="usage">用量</button>
+  <button class="dev-pill" data-jump="billing">账单·兑换</button>
+  <button class="dev-pill" data-jump="profile">我的</button>
+  <span class="sep"></span>
+  <button class="dev-pill" data-set-accent="coral" title="珊瑚暖橙"><i class="swatch" style="background:#F97352"></i>暖橙</button>
+  <button class="dev-pill" data-set-accent="pink" title="樱花蜜粉"><i class="swatch" style="background:#F26B94"></i>樱粉</button>
+  <button class="dev-pill" data-set-accent="blue" title="晴空微风蓝"><i class="swatch" style="background:#459BF5"></i>晴蓝</button>
+  <button class="dev-pill" id="devDarkBtn">🌙 暗色</button>
+  <button class="dev-pill" id="devFullBtn">⛶ 全屏模式</button>
+</div>
+
+<div class="phone" id="phone" data-accent="coral">
+  <div class="screen">
+
+    <!-- ==================== 视图 A：登录页 (#view-login) ==================== -->
+    <section id="view-login" class="auth-wrap reveal" data-api="POST /api/v1/auth/login">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="badge-pill badge-coral">✨ Sub2API 移动版</span>
+        <div style="display:flex;gap:4px">
+          <button class="icon-btn press js-cycle-accent" title="切换粉/橙/蓝主题色" aria-label="切换主题色">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--ac-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>
+          </button>
+          <button class="icon-btn press js-toggle-dark" title="切换明暗主题" aria-label="切换明暗主题">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 登录表单（已按需精简头卡、Passkey 与多余第三方渠道，仅保留微信登录） -->
+      <form id="loginForm" class="card" style="display:flex;flex-direction:column;gap:15px;margin-top:8px">
+        <div class="field">
+          <label for="loginEmail">邮箱账号</label>
+          <div class="input-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 6L2 7"/></svg>
+            <input id="loginEmail" name="email" type="email" value="island@sub2api.dev" placeholder="输入注册邮箱" required autocomplete="email" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="loginPwd">
+            <span>登录密码</span>
+            <button type="button" class="section-link press" id="forgotBtn" style="min-height:24px;font-size:12px">忘记密码？</button>
+          </label>
+          <div class="input-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <input id="loginPwd" name="password" type="password" value="sub2api2026" placeholder="输入登录密码" required autocomplete="current-password" />
+            <button type="button" class="icon-btn press" id="togglePwdBtn" style="width:32px;height:32px" aria-label="显示或隐藏密码">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ac-text-secondary);cursor:pointer">
+          <input type="checkbox" id="loginAgree" checked style="accent-color:var(--ac-primary);width:15px;height:15px" />
+          <span>保持登录，并同意《服务条款》与《隐私政策》</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary w-full press" id="loginSubmitBtn">
+          <span>登录进入工作台</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <div class="divider">或通过第三方账号快捷登录</div>
+
+      <button type="button" class="wechat-btn press" data-oauth="wechat">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 4C4.9 4 2 6.4 2 9.4c0 1.7.9 3.2 2.4 4.2l-.6 2.1 2.2-1.1c.8.2 1.6.3 2.5.3.3 0 .5 0 .8-.1-.2-.6-.3-1.2-.3-1.8 0-3.2 3.1-5.8 7-5.8.3 0 .6 0 .9.1C16.2 5.3 12.7 4 8.5 4zm-2.2 3.5a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zm4.4 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zM16 8.5c-3.3 0-6 2.2-6 4.9s2.7 4.9 6 4.9c.7 0 1.4-.1 2.1-.3l1.9 1-.5-1.8c1.3-.9 2.5-2.2 2.5-3.8 0-2.7-2.7-4.9-6-4.9zm-2 3.1a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zm4 0a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"/></svg>
+        <span>微信扫码登录</span>
+      </button>
+
+      <p style="text-align:center;font-size:13px;color:var(--ac-text-secondary)">
+        还没有账号？
+        <button type="button" class="section-link press" id="goRegisterBtn" style="font-weight:600">立即免费注册 →</button>
+      </p>
+    </section>
+
+    <!-- ==================== 视图 B：注册页 (#view-register) ==================== -->
+    <section id="view-register" class="auth-wrap reveal" hidden data-api="POST /api/v1/auth/register">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <button type="button" class="btn btn-ghost btn-sm press" id="backLoginBtn">← 返回登录</button>
+        <span class="badge-pill badge-pink">🎁 新用户赠 ¥5.00 体验金</span>
+      </div>
+
+      <form id="registerForm" class="card" style="display:flex;flex-direction:column;gap:14px;margin-top:4px">
+        <div class="field">
+          <label for="regName">昵称</label>
+          <div class="input-box">
+            <input id="regName" name="username" type="text" placeholder="如：暖阳开发者" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="regEmail">邮箱地址</label>
+          <div class="input-box">
+            <input id="regEmail" name="email" type="email" placeholder="name@example.com" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="regCode">邮箱验证码</label>
+          <div style="display:flex;gap:8px">
+            <div class="input-box" style="flex:1">
+              <input id="regCode" name="verify_code" type="text" maxlength="6" placeholder="6 位验证码" required />
+            </div>
+            <button type="button" class="btn btn-soft-pink press" id="sendCodeBtn" style="flex:none;padding:0 14px;font-size:13px">获取验证码</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="regPwd">设置密码</label>
+          <div class="input-box">
+            <input id="regPwd" name="password" type="password" placeholder="至少 8 位字符" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full press" style="margin-top:4px">注册并进入首页</button>
+      </form>
+    </section>
+
+    <!-- ==================== 视图 C：主工作台骨架 (#app-shell) ==================== -->
+    <div id="app-shell" class="app-shell" hidden>
+
+      <!-- 顶栏：动态标题 + 主题色轮换 + 明暗切换 + 头像（直达我的） -->
+      <header class="app-header">
+        <h1 id="headerTitle">下午好，岛民</h1>
+        <div class="header-actions">
+          <button class="icon-btn press js-cycle-accent" title="切换暖橙 / 樱粉 / 晴蓝" aria-label="切换主题色">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ac-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>
+          </button>
+          <button class="icon-btn press js-toggle-dark" title="切换深浅模式" aria-label="切换深浅模式">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+          </button>
+          <button class="icon-btn press" id="headerAvatarBtn" aria-label="个人中心">
+            <span class="avatar" id="headerAvatar">岛</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 五大 Tab 页面滚动视口 -->
+      <main class="tab-views" id="tabViewport">
+
+        <!-- ============ Tab 1：首页 (#tab-home) ============ -->
+        <section id="tab-home" class="page-stack reveal" data-api="GET /api/v1/usage/dashboard/stats">
+
+          <!-- ① 晨曦三色暖阳余额主卡 -->
+          <div class="hero-surface balance-card">
+            <div class="balance-top">
+              <span class="balance-label">
+                <span class="badge-pill badge-amber" style="height:20px">💰 实时余额</span>
+                <span class="badge-pill badge-pink" style="height:20px">VIP 0.75x 折扣</span>
+              </span>
+              <button class="icon-btn press" id="refreshBalanceBtn" style="width:34px;height:34px" aria-label="刷新余额">
+                <svg class="refresh-ico" id="refreshIco" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+              </button>
+            </div>
+            <div class="balance-value"><span class="cny">¥</span><span id="homeBalanceNum">1,280.50</span></div>
+            <p style="font-size:12px;color:var(--ac-text-secondary)">
+              本周阶梯折扣已省 <b style="color:var(--ac-pink-text)">¥12.40</b> · 昨日活跃排名 <b style="color:var(--ac-blue-text)">Top 8%</b>
+            </p>
+            <div class="balance-actions">
+              <button class="btn btn-primary press" style="flex:1" data-open-sheet="recharge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                立即充值
+              </button>
+              <button class="btn btn-outline press" style="flex:1;background:rgba(255,255,255,.65)" data-goto-billing="billing">账单明细</button>
+            </div>
+          </div>
+
+          <!-- ② 今日用量 2×2 彩色图标统计卡 -->
+          <div>
+            <div class="section-head">
+              <h2>今日概览</h2>
+              <button class="section-link press" data-switch-tab="usage">用量详情 →</button>
+            </div>
+            <div class="stat-grid">
+              <div class="card stat press" data-switch-tab="usage">
+                <div class="stat-head">
+                  <span class="lbl">请求次数</span>
+                  <span class="stat-ico tile-blue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+                </div>
+                <span class="num"><span data-count="1248">1,248</span><small>次</small></span>
+                <span style="font-size:11px;color:var(--ac-success-text)">↑ 12% 较昨日</span>
+              </div>
+              <div class="card stat press" data-switch-tab="usage">
+                <div class="stat-head">
+                  <span class="lbl">Token 消耗</span>
+                  <span class="stat-ico tile-pink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+                </div>
+                <span class="num"><span data-count="32.6" data-decimals="1">32.6</span><small>万</small></span>
+                <span style="font-size:11px;color:var(--ac-pink-text)">缓存命中 68%</span>
+              </div>
+              <div class="card stat press" data-switch-tab="usage">
+                <div class="stat-head">
+                  <span class="lbl">今日实际扣费</span>
+                  <span class="stat-ico tile-coral"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 10h6M9 14h6M12 7v10"/></svg></span>
+                </div>
+                <span class="num">¥<span data-count="4.82" data-decimals="2">4.82</span></span>
+                <span style="font-size:11px;color:var(--ac-text-tertiary)">标准价 ¥6.43</span>
+              </div>
+              <div class="card stat press" data-switch-tab="keys">
+                <div class="stat-head">
+                  <span class="lbl">在线密钥 / 模型</span>
+                  <span class="stat-ico tile-mint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/></svg></span>
+                </div>
+                <span class="num"><span id="homeActiveKeys">4</span><small>把 · 6 模型</small></span>
+                <span style="font-size:11px;color:var(--ac-blue-text)">均延迟 680ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ③ 近 7 日交互柱状趋势卡 -->
+          <div class="card" style="padding:14px 16px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:13px;font-weight:600">近 7 日调用趋势</span>
+              <span id="sparkTip" class="badge-pill badge-blue">今天 · 1,248 次 · ¥4.82</span>
+            </div>
+            <div class="spark" id="homeSpark"></div>
+          </div>
+
+          <!-- ④ 樱粉兑换码快速入口 + 4 宫格金刚区 -->
+          <div class="card press" id="homeRedeemEntry" style="display:flex;align-items:center;gap:12px;padding:13px 15px;background:linear-gradient(120deg, var(--ac-surface) 30%, var(--ac-pink-soft) 140%)">
+            <span class="tile tile-pink">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
+            </span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:15px;font-weight:600">兑换码快速充值</div>
+              <div style="font-size:12px;color:var(--ac-text-tertiary)">输入 16 位卡密，余额秒级到账</div>
+            </div>
+            <span class="btn btn-soft-pink btn-sm">去兑换</span>
+          </div>
+
+          <div class="quick-grid">
+            <button class="quick-item press" data-open-sheet="recharge">
+              <span class="tile tile-coral"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+              <span>快捷充值</span>
+            </button>
+            <button class="quick-item press" id="homeNewKeyBtn">
+              <span class="tile tile-blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span>
+              <span>创建密钥</span>
+            </button>
+            <button class="quick-item press" data-open-sheet="connect">
+              <span class="tile tile-pink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+              <span>一键接入</span>
+            </button>
+            <button class="quick-item press" data-open-sheet="api-doc">
+              <span class="tile tile-mint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+              <span>接口联调</span>
+            </button>
+          </div>
+
+          <!-- ⑤ 暖杏色公告卡 -->
+          <div class="announce-card press" id="announceCard">
+            <span class="tile tile-coral" style="width:38px;height:38px">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+            </span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px">
+                <span style="width:6px;height:6px;border-radius:99px;background:var(--ac-coral)"></span>
+                Claude 4 & Gemini 2.5 阶梯费率下调公告
+              </div>
+              <p style="font-size:12px;color:var(--ac-text-secondary);margin-top:3px;line-height:1.45">
+                全线支持 Prompt Cache 自动高命中计费，夜间闲时享额外 85 折优惠，点击查看渠道状态。
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Tab 2：密钥管理 (#tab-keys) ============ -->
+        <section id="tab-keys" class="page-stack reveal" hidden data-api="GET /api/v1/keys">
+          <div style="display:flex;gap:8px">
+            <label class="input-box" style="flex:1;height:44px;padding:0 12px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="keySearchInput" type="search" placeholder="搜索名称 / sk-..." />
+            </label>
+            <button class="btn btn-soft-blue press" id="openTestPanelBtn" style="padding:0 12px;font-size:13px">
+              ⚡ 测连通
+            </button>
+            <button class="btn btn-primary press" id="openCreateKeyBtn" style="padding:0 13px;font-size:13px">
+              + 新建
+            </button>
+          </div>
+
+          <div class="chips" id="keyFilterChips">
+            <button class="chip press active" data-kfilter="all">全部 <span id="kc-all">5</span></button>
+            <button class="chip press" data-kfilter="ok"><span class="lamp lamp-ok" style="animation:none"></span>正常 <span id="kc-ok">3</span></button>
+            <button class="chip press" data-kfilter="warn"><span class="lamp lamp-warn" style="animation:none"></span>即将到期 <span id="kc-warn">1</span></button>
+            <button class="chip press" data-kfilter="dead"><span class="lamp lamp-dead" style="animation:none"></span>已停用 <span id="kc-dead">1</span></button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ac-text-tertiary)">
+            <span>⚡ 点「测试」验证模型连通；左滑编辑 / 删除</span>
+            <button type="button" class="section-link press" id="swipeDemoBtn" style="font-size:12px;min-height:28px">▶ 滑动演示</button>
+          </div>
+
+          <div id="keyListContainer" style="display:flex;flex-direction:column;gap:11px"></div>
+        </section>
+
+        <!-- ============ Tab 3：用量明细 (#tab-usage) ============ -->
+        <section id="tab-usage" class="page-stack reveal" hidden data-api="GET /api/v1/usage/dashboard/snapshot-v2">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div class="chips" id="usagePeriodChips">
+              <button class="chip press active" data-uperiod="today">今日</button>
+              <button class="chip press" data-uperiod="7d">近 7 天</button>
+              <button class="chip press" data-uperiod="30d">近 30 天</button>
+            </div>
+            <span class="badge-pill badge-blue" id="usageLatencyBadge">RPM 18 · 680ms</span>
+          </div>
+
+          <!-- 汇总双拼 + 缓存命中彩色进度条 -->
+          <div class="hero-surface" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div style="font-size:12px;color:var(--ac-text-secondary)">区间总消耗 Token</div>
+                <div style="font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px" id="uTotalTok">326,400</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:12px;color:var(--ac-text-secondary)">实际扣费</div>
+                <div style="font-size:22px;font-weight:600;color:var(--ac-accent);font-variant-numeric:tabular-nums" id="uTotalCost">¥4.82</div>
+              </div>
+            </div>
+            <div class="progress-track" style="margin-top:12px">
+              <div id="uBarCache" style="width:56%;background:var(--ac-blue)"></div>
+              <div id="uBarIn" style="width:26%;background:var(--ac-coral)"></div>
+              <div id="uBarOut" style="width:18%;background:var(--ac-pink)"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ac-text-secondary);margin-top:7px">
+              <span><b style="color:var(--ac-blue-text)">●</b> 缓存读取 56%</span>
+              <span><b style="color:var(--ac-coral-text)">●</b> 输入 26%</span>
+              <span><b style="color:var(--ac-pink-text)">●</b> 输出 18%</span>
+            </div>
+          </div>
+
+          <!-- 模型分布与趋势切换卡 -->
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:15px;font-weight:600">模型消耗构成</span>
+              <span style="font-size:12px;color:var(--ac-text-tertiary)">按实际费用占比</span>
+            </div>
+            <div id="modelBreakdown" style="display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+
+          <!-- 最近请求日志（对齐 GET /api/v1/usage） -->
+          <div>
+            <div class="section-head">
+              <h2>最近请求日志</h2>
+              <span style="font-size:12px;color:var(--ac-text-tertiary)">实时流</span>
+            </div>
+            <div class="card menu-card" id="usageLogList"></div>
+          </div>
+        </section>
+
+        <!-- ============ Tab 4：账单 · 兑换 · 充值 (#tab-billing) ============ -->
+        <section id="tab-billing" class="page-stack reveal" hidden>
+          <div class="seg" id="billingSeg">
+            <button class="press active" data-bseg="billing">账单流水</button>
+            <button class="press" data-bseg="redeem">兑换码</button>
+            <button class="press" data-bseg="topup">在线充值</button>
+          </div>
+
+          <!-- 子视图 4A：账单流水 -->
+          <div id="bview-billing" class="page-stack">
+            <div class="hero-surface" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline">
+                <div>
+                  <div style="font-size:12px;color:var(--ac-text-secondary)">当前可用余额</div>
+                  <div class="balance-value" style="font-size:26px"><span class="cny">¥</span><span id="billBalanceNum">1,280.50</span></div>
+                </div>
+                <button class="btn btn-primary btn-sm press" data-open-sheet="recharge">+ 充值</button>
+              </div>
+              <svg id="trendSvg" viewBox="0 0 320 68" preserveAspectRatio="none" style="width:100%;height:68px;display:block"></svg>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ac-text-tertiary)">
+                <span id="trendFrom">12-13</span><span>今天</span>
+              </div>
+            </div>
+
+            <div class="chips" id="billRangeChips">
+              <button class="chip press active" data-brange="7d">近 7 天</button>
+              <button class="chip press" data-brange="30d">近 30 天</button>
+              <button class="chip press" data-brange="3m">近 3 月</button>
+            </div>
+
+            <div class="stat-grid">
+              <div class="card" style="padding:12px 14px">
+                <div style="font-size:12px;color:var(--ac-text-tertiary)">本期入账</div>
+                <div style="font-size:20px;font-weight:600;color:var(--ac-success-text);margin-top:4px">+¥<span id="sumInNum">200.00</span></div>
+              </div>
+              <div class="card" style="padding:12px 14px">
+                <div style="font-size:12px;color:var(--ac-text-tertiary)">本期消耗</div>
+                <div style="font-size:20px;font-weight:600;color:var(--ac-coral-text);margin-top:4px">-¥<span id="sumOutNum">86.42</span></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-head">
+                <h2>收支明细</h2>
+                <button class="section-link press" id="exportBillBtn">导出 CSV</button>
+              </div>
+              <div class="card menu-card tx-list" id="txList"></div>
+            </div>
+          </div>
+
+          <!-- 子视图 4B：兑换码三态机（全场唯一马卡龙彩带庆祝） -->
+          <div id="bview-redeem" class="page-stack" hidden data-api="POST /api/v1/redeem">
+            <div class="card" id="redeemInputCard" style="padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+              <span class="tile tile-pink" style="width:54px;height:54px;border-radius:18px">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
+              </span>
+              <div>
+                <div style="font-size:20px;font-weight:600">兑换码充值</div>
+                <p style="font-size:13px;color:var(--ac-text-tertiary);margin-top:3px">输入卡密立即增加账户余额或并发配额</p>
+              </div>
+              <input class="code-input" id="codeInput" type="text" maxlength="19" placeholder="如 WARM-8F3K-92QH-50" autocomplete="off" />
+              <button class="btn btn-primary w-full press" id="redeemSubmitBtn" disabled>立即兑换</button>
+              <button type="button" class="section-link press" id="fillDemoCodeBtn" style="font-size:12px">✨ 没卡密？点此填入 ¥50 示例兑换码体验</button>
+            </div>
+
+            <div class="card" id="redeemPendingCard" hidden style="padding:32px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+              <span class="tile tile-pink" style="width:54px;height:54px;border-radius:18px"><span class="spinner"></span></span>
+              <div style="font-size:18px;font-weight:600">正在核验兑换码…</div>
+              <p style="font-size:13px;color:var(--ac-text-tertiary)">与账务中心同步余额中</p>
+            </div>
+
+            <div class="card" id="redeemSuccessCard" hidden style="padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;position:relative">
+              <div class="fx" id="confettiFx"></div>
+              <span class="ok-badge">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--ac-success)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle class="ring" cx="12" cy="12" r="9.5" pathLength="1" opacity=".35"/>
+                  <path class="ring" d="m7.5 12.5 3.2 3.2L17 8.8" pathLength="1"/>
+                </svg>
+              </span>
+              <div style="font-size:20px;font-weight:600">兑换成功！</div>
+              <div style="font-size:28px;font-weight:600;color:var(--ac-accent);font-variant-numeric:tabular-nums">+¥50.00</div>
+              <p style="font-size:13px;color:var(--ac-text-secondary)">最新余额 ¥<b id="redeemAfterBal">1,330.50</b>（已同步至首页与账单）</p>
+              <div style="display:flex;gap:10px;width:100%;margin-top:4px">
+                <button class="btn btn-ghost press" style="flex:1" id="redeemAgainBtn">继续兑换</button>
+                <button class="btn btn-primary press" style="flex:1" id="redeemToBillBtn">查看流水</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-head"><h2>最近兑换记录</h2></div>
+              <div class="card menu-card" id="redeemHistoryList"></div>
+            </div>
+          </div>
+
+          <!-- 子视图 4C：在线充值页（对齐 /api/v1/payment/orders） -->
+          <div id="bview-topup" class="page-stack" hidden data-api="POST /api/v1/payment/orders">
+            <div class="card" style="display:flex;flex-direction:column;gap:14px">
+              <div style="font-size:15px;font-weight:600">选择充值金额</div>
+              <div class="amt-grid" id="inlineAmtGrid">
+                <div class="amt-item press" data-amt="20"><div style="font-size:18px;font-weight:600">¥20</div><div style="font-size:11px;color:var(--ac-text-tertiary)">轻量体验</div></div>
+                <div class="amt-item press active" data-amt="100"><span class="amt-tag">赠 ¥5</span><div style="font-size:18px;font-weight:600">¥100</div><div style="font-size:11px;color:var(--ac-text-tertiary)">最受欢迎</div></div>
+                <div class="amt-item press" data-amt="300"><span class="amt-tag">赠 ¥20</span><div style="font-size:18px;font-weight:600">¥300</div><div style="font-size:11px;color:var(--ac-text-tertiary)">团队主力</div></div>
+              </div>
+              <div style="font-size:15px;font-weight:600;margin-top:2px">支付渠道</div>
+              <div class="chips" id="payChannelChips">
+                <button type="button" class="chip press active" data-pay="支付宝">💙 支付宝</button>
+                <button type="button" class="chip press" data-pay="微信支付">💚 微信支付</button>
+                <button type="button" class="chip press" data-pay="Stripe">💜 Stripe</button>
+                <button type="button" class="chip press" data-pay="USDT">🪙 USDT</button>
+              </div>
+              <button class="btn btn-primary w-full press" id="inlinePayBtn">立即支付 ¥100.00（实得 ¥105.00）</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Tab 5：我的 (#tab-profile) ============ -->
+        <section id="tab-profile" class="page-stack reveal" hidden data-api="GET /api/v1/user/profile">
+          <div class="hero-surface" style="padding:16px;display:flex;align-items:center;gap:14px">
+            <div class="avatar" id="profileAvatar" style="width:52px;height:52px;font-size:20px">岛</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px">
+                <span id="profileName">岛民开发者</span>
+                <span class="badge-pill badge-coral">UID 10482</span>
+              </div>
+              <div style="font-size:13px;color:var(--ac-text-secondary);margin-top:2px" id="profileEmail">island@sub2api.dev</div>
+            </div>
+          </div>
+
+          <!-- 外观与轻快配色切换 -->
+          <div class="card" style="display:flex;flex-direction:column;gap:11px">
+            <div style="font-size:14px;font-weight:600">🎨 暖阳轻快主题色</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              <button class="btn btn-sm press" style="background:#FFEAE3;color:#C84727" data-set-accent="coral">🍊 珊瑚暖橙</button>
+              <button class="btn btn-sm press" style="background:#FFE8F0;color:#C03E67" data-set-accent="pink">🌸 樱花蜜粉</button>
+              <button class="btn btn-sm press" style="background:#E7F3FF;color:#1F6EC4" data-set-accent="blue">🌤 晴空微风蓝</button>
+            </div>
+          </div>
+
+          <!-- 功能菜单列表 -->
+          <div class="card menu-card">
+            <button class="menu-row press" data-open-sheet="connect">
+              <span class="tile tile-blue"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+              <div class="menu-main"><div class="t">客户端一键接入</div><div class="d">Claude Code / Cursor / Cherry Studio</div></div>
+              <span style="color:var(--ac-text-tertiary)">›</span>
+            </button>
+            <button class="menu-row press" id="toggleAlertRow">
+              <span class="tile tile-amber"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              <div class="menu-main"><div class="t">余额不足邮件预警</div><div class="d" id="alertStatusText">已开启 · 低于 ¥20.00 自动提醒</div></div>
+              <span class="badge-pill badge-mint" id="alertSwitchPill">开启</span>
+            </button>
+            <button class="menu-row press" data-open-sheet="api-doc">
+              <span class="tile tile-mint"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+              <div class="menu-main"><div class="t">后端 API 联调适配器</div><div class="d" id="apiModeDesc">当前：Mock 演示（可一键切 /api/v1 真实接口）</div></div>
+              <span style="color:var(--ac-text-tertiary)">›</span>
+            </button>
+          </div>
+
+          <button class="btn btn-danger w-full press" id="logoutBtn">退出登录（返回登录页）</button>
+        </section>
+
+      </main>
+
+      <!-- 底部 5 项主导航 TabBar -->
+      <nav class="tabbar" aria-label="主导航">
+        <button class="tab press active" data-tab="home">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>首页</span>
+        </button>
+        <button class="tab press" data-tab="keys">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+          <span>密钥</span>
+        </button>
+        <button class="tab press" data-tab="usage">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 3 5-8"/></svg>
+          <span>用量</span>
+        </button>
+        <button class="tab press" data-tab="billing">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v14c0 1.1.9 2 2 2h14v-4"/><path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h4v-4z"/></svg>
+          <span>账单</span>
+        </button>
+        <button class="tab press" data-tab="profile">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>我的</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== 全局 Bottom Sheets 弹层 ==================== -->
+
+    <!-- Sheet 1：新建 / 编辑密钥 (POST / PUT /api/v1/keys) -->
+    <div class="sheet-backdrop" id="sheet-key-form" hidden>
+      <form class="sheet-panel" id="keyForm">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 id="keySheetTitle">新建 API 密钥</h3>
+          <button type="button" class="icon-btn press" data-close-sheet>×</button>
+        </div>
+        <input type="hidden" id="editKeyId" value="" />
+        <div class="field">
+          <label for="kfName">密钥名称</label>
+          <div class="input-box"><input id="kfName" type="text" placeholder="如：Cursor 主力开发" required /></div>
+        </div>
+        <div class="field">
+          <label for="kfGroup">模型渠道分组</label>
+          <div class="input-box">
+            <select id="kfGroup">
+              <option value="Claude 专属">Claude 专属（高缓存命中）</option>
+              <option value="全模型通用">全模型通用（Claude / GPT / Gemini）</option>
+              <option value="Codex 编程">Codex 极速编程组</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field">
+            <label for="kfQuota">额度上限 (¥)</label>
+            <div class="input-box"><input id="kfQuota" type="number" placeholder="留空为不限" /></div>
+          </div>
+          <div class="field">
+            <label for="kfDays">有效天数</label>
+            <div class="input-box"><input id="kfDays" type="number" value="90" /></div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full press">保存并生成密钥</button>
+      </form>
+    </div>
+
+    <!-- Sheet 2：快捷充值面板 (POST /api/v1/payment/orders) -->
+    <div class="sheet-backdrop" id="sheet-recharge" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3>快捷充值余额</h3>
+          <button type="button" class="icon-btn press" data-close-sheet>×</button>
+        </div>
+        <div class="amt-grid" id="sheetAmtGrid">
+          <div class="amt-item press" data-samt="50"><div style="font-size:18px;font-weight:600">¥50</div><div style="font-size:11px;color:var(--ac-text-tertiary)">即时到账</div></div>
+          <div class="amt-item press active" data-samt="100"><span class="amt-tag">赠 ¥5</span><div style="font-size:18px;font-weight:600">¥100</div><div style="font-size:11px;color:var(--ac-text-tertiary)">推荐</div></div>
+          <div class="amt-item press" data-samt="200"><span class="amt-tag">赠 ¥12</span><div style="font-size:18px;font-weight:600">¥200</div><div style="font-size:11px;color:var(--ac-text-tertiary)">超值</div></div>
+        </div>
+        <button type="button" class="btn btn-primary w-full press" id="sheetPayConfirmBtn">使用支付宝充值 ¥100.00</button>
+      </div>
+    </div>
+
+    <!-- Sheet 3：客户端一键接入向导 (ConnectHub) -->
+    <div class="sheet-backdrop" id="sheet-connect" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3>客户端一键接入</h3>
+          <button type="button" class="icon-btn press" data-close-sheet>×</button>
+        </div>
+        <p style="font-size:12px;color:var(--ac-text-secondary)">复制下方环境变量或接口地址，直接粘贴到 Claude Code / Cursor / Cherry Studio：</p>
+        <div class="card" style="background:var(--ac-bg-sunken);padding:12px;font-family:var(--font-mono);font-size:12px;line-height:1.6;word-break:break-all" id="envSnippet">export ANTHROPIC_BASE_URL="https://api.sub2api.dev"
+export ANTHROPIC_AUTH_TOKEN="sk-sub2-prod-9f2a"</div>
+        <button type="button" class="btn btn-soft-blue w-full press" id="copyEnvBtn">一键复制接入配置</button>
+      </div>
+    </div>
+
+    <!-- Sheet 4：找回密码 (POST /api/v1/auth/forgot-password) -->
+    <div class="sheet-backdrop" id="sheet-forgot" hidden>
+      <form class="sheet-panel" id="forgotForm">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3>找回登录密码</h3>
+          <button type="button" class="icon-btn press" data-close-sheet>×</button>
+        </div>
+        <div class="field">
+          <label for="forgotEmail">注册邮箱</label>
+          <div class="input-box"><input id="forgotEmail" type="email" value="island@sub2api.dev" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full press">发送重置邮件</button>
+      </form>
+    </div>
+
+    <!-- Sheet 5：密钥模型连通性测试面板 (POST /v1/chat/completions | /v1/messages) -->
+    <div class="sheet-backdrop" id="sheet-key-test" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3>⚡ 密钥模型连通测试</h3>
+          <button type="button" class="icon-btn press" data-close-sheet>×</button>
+        </div>
+
+        <div class="field">
+          <label for="ktKeySelect">当前测试密钥</label>
+          <div class="input-box" style="height:42px">
+            <select id="ktKeySelect"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>网关协议端点</label>
+          <div class="seg" id="ktProtoSeg">
+            <button type="button" class="press active" data-proto="openai">OpenAI (/v1/chat/completions)</button>
+            <button type="button" class="press" data-proto="anthropic">Anthropic (/v1/messages)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>
+            <span>选择测试模型（可多选批量测）</span>
+            <button type="button" class="section-link press" id="ktSelectAllBtn" style="min-height:22px;font-size:12px">全选常用</button>
+          </label>
+          <div style="display:flex;flex-wrap:wrap;gap:7px" id="ktModelChips">
+            <button type="button" class="chip press active" data-tmodel="claude-sonnet-4-20250514">claude-sonnet-4</button>
+            <button type="button" class="chip press" data-tmodel="claude-3-7-sonnet-latest">claude-3.7-sonnet</button>
+            <button type="button" class="chip press" data-tmodel="gpt-5-codex">gpt-5-codex</button>
+            <button type="button" class="chip press" data-tmodel="gpt-4o">gpt-4o</button>
+            <button type="button" class="chip press" data-tmodel="gemini-2.5-pro">gemini-2.5-pro</button>
+            <button type="button" class="chip press" data-tmodel="deepseek-r1">deepseek-r1</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="field">
+            <label for="ktCustomModel">自定义模型名（选填）</label>
+            <div class="input-box" style="height:40px;padding:0 11px">
+              <input id="ktCustomModel" type="text" placeholder="如 o3-mini" style="font-size:14px;font-family:var(--font-mono)" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ktPrompt">测试指令</label>
+            <div class="input-box" style="height:40px;padding:0 11px">
+              <input id="ktPrompt" type="text" value="Reply PONG only." style="font-size:14px" />
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary w-full press" id="runKeyTestBtn">
+          <span>⚡ 发送测试请求</span>
+        </button>
+
+        <div id="ktResultBox" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- Sheet 6：后端接口联调面板（一键切真实 /api/v1 + 实时请求日志） -->
+    <div class="sheet-backdrop" id="sheet-api-doc" hidden>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3>🔌 后端接口联调面板</h3>
+          <button type="button" class="icon-btn press" data-close-sheet>×</button>
+        </div>
+        <p style="font-size:12px;color:var(--ac-text-secondary)">
+          所有交互已绑定 <code>window.Sub2ApiService</code>（自动携带 <code>Bearer auth_token</code> 与 <code>X-User-UI-Request: 1</code> 并解包 <code>{ code: 0, data }</code>）。
+        </p>
+        <div class="field">
+          <label for="apiBaseInput">API Base URL</label>
+          <div class="input-box"><input id="apiBaseInput" type="text" value="/api/v1" style="font-family:var(--font-mono);font-size:14px" /></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:13px;font-weight:500">启用本地 Mock 演示数据</span>
+          <input type="checkbox" id="mockModeToggle" checked style="accent-color:var(--ac-primary);width:18px;height:18px" />
+        </div>
+        <div style="font-size:12px;font-weight:600;color:var(--ac-text-secondary)">最近触发的 API 调用日志：</div>
+        <div id="apiCallLog" style="max-height:150px;overflow-y:auto;background:var(--ac-bg-sunken);border-radius:12px;padding:10px;font-family:var(--font-mono);font-size:11px;line-height:1.55;color:var(--ac-text-secondary)"></div>
+      </div>
+    </div>
+
+    <!-- 全局顶部居中 Toast -->
+    <div class="toast" id="toast" role="status">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ac-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>
+      <span id="toastMsg">操作成功</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ====================================================================
+ * Sub2API 前端交互核心与后端 API 适配层 (window.Sub2ApiService)
+ * 接入真实后端：在「接口联调面板」关闭 Mock 或将 CONFIG.MOCK_MODE 设为 false
+ * ==================================================================== */
+const CONFIG = {
+  MOCK_MODE: true,
+  API_BASE: '/api/v1'
+};
+
+const state = {
+  authed: false,
+  currentRoute: 'login',   // 'login' | 'register' | 'home' | 'keys' | 'usage' | 'billing' | 'profile'
+  billingSeg: 'billing',   // 'billing' | 'redeem' | 'topup'
+  accent: 'coral',         // 'coral' | 'pink' | 'blue'
+  dark: false,
+  user: { username: '岛民开发者', email: 'island@sub2api.dev', balance: 1280.50, alertOn: true },
+  keyFilter: 'all',
+  keySearch: '',
+  keys: [
+    { id: 101, name: '生产主力 · Claude 4', key: 'sk-sub2-prod-88a1c9f2a', group: 'Claude 专属', badge: 'coral', status: 'ok', todayCalls: 1248, expire: '2027-03-12', quota: '不限额' },
+    { id: 102, name: 'Cursor 极速补全', key: 'sk-sub2-code-41b9e3e08', group: 'Codex 编程', badge: 'blue', status: 'ok', todayCalls: 642, expire: '2027-06-30', quota: '¥500' },
+    { id: 103, name: '多模态测试 · Gemini', key: 'sk-sub2-gem-72d0ac7b1', group: '全模型通用', badge: 'pink', status: 'warn', todayCalls: 326, expire: '剩 3 天', quota: '¥100' },
+    { id: 104, name: '团队共享网关', key: 'sk-sub2-team-19c4bf0k5', group: '全模型通用', badge: 'blue', status: 'ok', todayCalls: 892, expire: '2027-01-20', quota: '不限额' },
+    { id: 105, name: '旧版归档密钥', key: 'sk-sub2-old-05e8aa4d9', group: 'Claude 专属', badge: 'coral', status: 'dead', todayCalls: 0, expire: '已停用', quota: '¥50' }
+  ],
+  sparkDays: [
+    { d: '一', calls: 720, cost: '2.65', h: 42 },
+    { d: '二', calls: 980, cost: '3.40', h: 58 },
+    { d: '三', calls: 840, cost: '3.05', h: 49 },
+    { d: '四', calls: 1160, cost: '4.28', h: 72 },
+    { d: '五', calls: 930, cost: '3.52', h: 55 },
+    { d: '六', calls: 1390, cost: '5.16', h: 86 },
+    { d: '今天', calls: 1248, cost: '4.82', h: 76 }
+  ],
+  redeemHistory: [
+    { code: 'WARM-2026-GIFT-50', val: '+¥50.00', time: '12-15 21:40' },
+    { code: 'NEW-ISLAND-BONUS', val: '+¥20.00', time: '11-28 10:15' }
+  ],
+  extraTx: [],
+  apiLogs: []
+};
+
+/* ---------- API 调用日志与真实 Fetch 封装 ---------- */
+function logApi(method, path, payload) {
+  const ts = new Date().toTimeString().slice(0, 8);
+  const body = payload ? ' ' + JSON.stringify(payload) : '';
+  state.apiLogs.unshift(`[${ts}] ${CONFIG.MOCK_MODE ? 'MOCK' : 'LIVE'} ${method} ${CONFIG.API_BASE}${path}${body}`);
+  const box = document.getElementById('apiCallLog');
+  if (box) box.textContent = state.apiLogs.slice(0, 18).join('\n');
+}
+
+const Sub2ApiService = {
+  async request(method, path, body) {
+    logApi(method, path, body);
+    if (CONFIG.MOCK_MODE) {
+      await new Promise(r => setTimeout(r, 180));
+      return null; // 由各方法返回本地状态模拟数据
+    }
+    const headers = { 'Content-Type': 'application/json', 'X-User-UI-Request': '1' };
+    const token = localStorage.getItem('auth_token');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${CONFIG.API_BASE}${path}`, {
+      method, credentials: 'include', headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const json = await res.json();
+    if (json && typeof json === 'object' && 'code' in json) {
+      if (json.code !== 0) throw new Error(json.message || '接口请求失败');
+      return json.data;
+    }
+    return json;
+  },
+  async login(email, password) {
+    const live = await this.request('POST', '/auth/login', { email, password });
+    if (live?.access_token) localStorage.setItem('auth_token', live.access_token);
+    if (live?.user) Object.assign(state.user, live.user);
+    else state.user.email = email;
+    return state.user;
+  },
+  async sendVerifyCode(email) {
+    return this.request('POST', '/auth/send-verify-code', { email });
+  },
+  async register(payload) {
+    const live = await this.request('POST', '/auth/register', payload);
+    if (live?.access_token) localStorage.setItem('auth_token', live.access_token);
+    state.user.username = payload.username || '新岛民';
+    state.user.email = payload.email;
+    return state.user;
+  },
+  async oauthStart(provider) {
+    return this.request('POST', `/auth/oauth/${provider}/start`, {});
+  },
+  async refreshProfile() {
+    const live = await this.request('GET', '/user/profile');
+    if (live?.balance !== undefined) state.user.balance = live.balance;
+    return state.user;
+  },
+  async createKey(payload) {
+    const live = await this.request('POST', '/keys', payload);
+    const suffix = Math.random().toString(36).slice(2, 8);
+    const created = live || {
+      id: Date.now(),
+      name: payload.name,
+      key: `sk-sub2-${suffix}9f2a`,
+      group: payload.group,
+      badge: payload.group.includes('Claude') ? 'coral' : (payload.group.includes('Codex') ? 'blue' : 'pink'),
+      status: 'ok',
+      todayCalls: 0,
+      expire: `${payload.expires_in_days || 90} 天后`,
+      quota: payload.quota ? `¥${payload.quota}` : '不限额'
+    };
+    state.keys.unshift(created);
+    return created;
+  },
+  async updateKey(id, updates) {
+    await this.request('PUT', `/keys/${id}`, updates);
+    const k = state.keys.find(x => x.id === id);
+    if (k) Object.assign(k, updates);
+    return k;
+  },
+  async deleteKey(id) {
+    await this.request('DELETE', `/keys/${id}`);
+    state.keys = state.keys.filter(x => x.id !== id);
+  },
+  async redeem(code) {
+    const live = await this.request('POST', '/redeem', { code });
+    const addVal = live?.value || 50;
+    state.user.balance = live?.new_balance ?? +(state.user.balance + addVal).toFixed(2);
+    state.redeemHistory.unshift({ code, val: `+¥${addVal.toFixed(2)}`, time: '刚刚' });
+    state.extraTx.unshift({ t: `兑换码到账 (${code.slice(0, 9)}…)`, m: '刚刚', a: addVal.toFixed(2), dir: 'in', badge: 'pink' });
+    return { value: addVal, new_balance: state.user.balance };
+  },
+  async createOrder(amount, bonus, channel) {
+    await this.request('POST', '/payment/orders', { amount, payment_type: channel });
+    const total = amount + bonus;
+    state.user.balance = +(state.user.balance + total).toFixed(2);
+    state.extraTx.unshift({ t: `充值 · ${channel}${bonus ? ` (含赠¥${bonus})` : ''}`, m: '刚刚', a: total.toFixed(2), dir: 'in', badge: 'mint' });
+    return state.user.balance;
+  },
+  async testModelConnectivity({ keyItem, model, protocol = 'openai', prompt = 'Reply PONG only.' }) {
+    const endpoint = protocol === 'anthropic' ? '/v1/messages' : '/v1/chat/completions';
+    const t0 = performance.now();
+    logApi('POST (GATEWAY)', endpoint, { model, key: keyItem.key.slice(0, 10) + '***' });
+
+    if (CONFIG.MOCK_MODE) {
+      const wait = 260 + Math.floor(Math.random() * 320);
+      await new Promise(r => setTimeout(r, wait));
+      const ms = Math.round(performance.now() - t0);
+      if (keyItem.status === 'dead') {
+        return { ok: false, status: 401, ms, model, reply: 'Error 401: 该 API 密钥已停用或过期，请先启用密钥' };
+      }
+      if (keyItem.group === 'Claude 专属' && !model.toLowerCase().includes('claude')) {
+        return { ok: false, status: 403, ms, model, reply: `Error 403: 当前密钥绑定「Claude 专属」分组，不支持调用 ${model}` };
+      }
+      if (keyItem.group === 'Codex 编程' && !/gpt|codex|o3|o1/i.test(model)) {
+        return { ok: false, status: 403, ms, model, reply: `Error 403: 当前密钥绑定「Codex 编程」分组，不支持调用 ${model}` };
+      }
+      return { ok: true, status: 200, ms, tokens: 11 + Math.floor(Math.random() * 9), model, reply: `PONG · ${model} 节点响应正常` };
+    }
+
+    /* 真实网关请求（对齐 sub2api /v1/chat/completions 与 /v1/messages） */
+    const gwOrigin = CONFIG.API_BASE.startsWith('http') ? new URL(CONFIG.API_BASE).origin : '';
+    const headers = { 'Content-Type': 'application/json' };
+    let body;
+    if (protocol === 'anthropic') {
+      headers['x-api-key'] = keyItem.key;
+      headers['anthropic-version'] = '2023-06-01';
+      body = { model, max_tokens: 32, messages: [{ role: 'user', content: prompt }] };
+    } else {
+      headers['Authorization'] = `Bearer ${keyItem.key}`;
+      body = { model, max_tokens: 32, messages: [{ role: 'user', content: prompt }] };
+    }
+    try {
+      const res = await fetch(`${gwOrigin}${endpoint}`, { method: 'POST', headers, body: JSON.stringify(body) });
+      const ms = Math.round(performance.now() - t0);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const errMsg = data?.error?.message || data?.message || `HTTP ${res.status}`;
+        return { ok: false, status: res.status, ms, model, reply: errMsg };
+      }
+      const reply = protocol === 'anthropic'
+        ? (data?.content?.[0]?.text || '200 OK')
+        : (data?.choices?.[0]?.message?.content || '200 OK');
+      const tokens = data?.usage ? ((data.usage.total_tokens) || ((data.usage.input_tokens || 0) + (data.usage.output_tokens || 0))) : '—';
+      return { ok: true, status: res.status, ms, tokens, model, reply: String(reply).trim().slice(0, 100) };
+    } catch (err) {
+      return { ok: false, status: 0, ms: Math.round(performance.now() - t0), model, reply: err.message || '网络连接异常' };
+    }
+  }
+};
+window.Sub2ApiService = Sub2ApiService;
+
+/* ---------- 工具：Toast 与数字滚动 ---------- */
+const phone = document.getElementById('phone');
+const toast = document.getElementById('toast');
+const toastMsg = document.getElementById('toastMsg');
+let toastTimer;
+
+function showToast(msg, color = 'var(--ac-primary)') {
+  toastMsg.textContent = msg;
+  toast.querySelector('svg').setAttribute('stroke', color);
+  toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+}
+
+function formatMoney(n) {
+  return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function countUp(el, target, { duration = 750, decimals = 2 } = {}) {
+  if (!el) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = Number(target).toLocaleString('zh-CN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return;
+  }
+  const start = performance.now();
+  (function frame(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (target * eased).toLocaleString('zh-CN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    if (p < 1) requestAnimationFrame(frame);
+  })(start);
+}
+
+function syncUserUI(animateBalance = false) {
+  const firstChar = (state.user.username || '岛').trim().charAt(0).toUpperCase();
+  document.getElementById('headerAvatar').textContent = firstChar;
+  document.getElementById('profileAvatar').textContent = firstChar;
+  document.getElementById('profileName').textContent = state.user.username;
+  document.getElementById('profileEmail').textContent = state.user.email;
+  document.getElementById('homeActiveKeys').textContent = state.keys.filter(k => k.status !== 'dead').length;
+  if (animateBalance) {
+    countUp(document.getElementById('homeBalanceNum'), state.user.balance, { duration: 820, decimals: 2 });
+    countUp(document.getElementById('billBalanceNum'), state.user.balance, { duration: 820, decimals: 2 });
+  } else {
+    document.getElementById('homeBalanceNum').textContent = formatMoney(state.user.balance);
+    document.getElementById('billBalanceNum').textContent = formatMoney(state.user.balance);
+  }
+}
+
+/* ---------- 路由与全局页面切换（登录 / 注册 / 五大 Tab 互通） ---------- */
+const TAB_TITLES = {
+  home: () => `下午好，${state.user.username.slice(0, 6)}`,
+  keys: () => `我的密钥 <small id="hdrKeyCnt">${state.keys.length}</small>`,
+  usage: () => '用量分析',
+  billing: () => ({ billing: '账单流水', redeem: '兑换中心', topup: '在线充值' }[state.billingSeg]),
+  profile: () => '个人中心'
+};
+
+function navigateTo(route, opts = {}) {
+  state.currentRoute = route;
+  const vLogin = document.getElementById('view-login');
+  const vReg = document.getElementById('view-register');
+  const shell = document.getElementById('app-shell');
+
+  document.querySelectorAll('[data-jump]').forEach(b => b.classList.toggle('on', b.dataset.jump === route));
+
+  if (route === 'login' || route === 'register') {
+    shell.hidden = true;
+    vLogin.hidden = route !== 'login';
+    vReg.hidden = route !== 'register';
+    return;
+  }
+
+  state.authed = true;
+  vLogin.hidden = true;
+  vReg.hidden = true;
+  shell.hidden = false;
+
+  ['home', 'keys', 'usage', 'billing', 'profile'].forEach(t => {
+    const sec = document.getElementById('tab-' + t);
+    sec.hidden = t !== route;
+  });
+  document.querySelectorAll('.tabbar .tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === route);
+  });
+
+  if (route === 'billing' && opts.bseg) setBillingSeg(opts.bseg);
+  document.getElementById('headerTitle').innerHTML = TAB_TITLES[route]();
+  document.getElementById('tabViewport').scrollTop = 0;
+
+  if (route === 'home' && opts.animate) {
+    syncUserUI(true);
+    document.querySelectorAll('#tab-home [data-count]').forEach(el => {
+      countUp(el, parseFloat(el.dataset.count), { duration: 600, decimals: parseInt(el.dataset.decimals || '0', 10) });
+    });
+  } else {
+    syncUserUI(false);
+  }
+  if (route === 'billing') renderBilling(curBillRange);
+}
+
+/* 桌面预览栏与页内跳转绑定 */
+document.querySelectorAll('[data-jump]').forEach(btn => {
+  btn.addEventListener('click', () => navigateTo(btn.dataset.jump, { animate: btn.dataset.jump === 'home' }));
+});
+document.querySelectorAll('.tabbar .tab').forEach(btn => {
+  btn.addEventListener('click', () => navigateTo(btn.dataset.tab));
+});
+document.querySelectorAll('[data-switch-tab]').forEach(el => {
+  el.addEventListener('click', () => navigateTo(el.dataset.switchTab));
+});
+document.getElementById('headerAvatarBtn').addEventListener('click', () => navigateTo('profile'));
+
+/* ---------- 主题色（暖橙 / 樱粉 / 晴蓝）与明暗模式 ---------- */
+const ACCENTS = ['coral', 'pink', 'blue'];
+const ACCENT_NAMES = { coral: '🍊 珊瑚暖橙', pink: '🌸 樱花蜜粉', blue: '🌤 晴空微风蓝' };
+
+function setAccent(acc) {
+  state.accent = acc;
+  phone.setAttribute('data-accent', acc);
+  drawBillTrend(curBillRange);
+  showToast(`已切换主题色：${ACCENT_NAMES[acc]}`);
+}
+document.querySelectorAll('[data-set-accent]').forEach(b => {
+  b.addEventListener('click', () => setAccent(b.dataset.setAccent));
+});
+document.querySelectorAll('.js-cycle-accent').forEach(b => {
+  b.addEventListener('click', () => {
+    const next = ACCENTS[(ACCENTS.indexOf(state.accent) + 1) % ACCENTS.length];
+    setAccent(next);
+  });
+});
+
+function toggleDark() {
+  state.dark = phone.classList.toggle('dark');
+  document.body.classList.toggle('stage-dark', state.dark);
+  document.getElementById('devDarkBtn').textContent = state.dark ? '☀️ 浅色' : '🌙 暗色';
+  drawBillTrend(curBillRange);
+}
+document.querySelectorAll('.js-toggle-dark').forEach(b => b.addEventListener('click', toggleDark));
+document.getElementById('devDarkBtn').addEventListener('click', toggleDark);
+document.getElementById('devFullBtn').addEventListener('click', (e) => {
+  const full = document.body.classList.toggle('fullbleed');
+  e.currentTarget.textContent = full ? '📱 手机框' : '⛶ 全屏模式';
+});
+
+/* ---------- Bottom Sheet 通用开关 ---------- */
+function openSheet(name) {
+  const el = document.getElementById('sheet-' + name);
+  if (el) el.hidden = false;
+}
+function closeAllSheets() {
+  document.querySelectorAll('.sheet-backdrop').forEach(s => { s.hidden = true; });
+}
+document.querySelectorAll('[data-open-sheet]').forEach(b => {
+  b.addEventListener('click', () => openSheet(b.dataset.openSheet));
+});
+document.querySelectorAll('[data-close-sheet]').forEach(b => {
+  b.addEventListener('click', closeAllSheets);
+});
+document.querySelectorAll('.sheet-backdrop').forEach(bd => {
+  bd.addEventListener('click', e => { if (e.target === bd) closeAllSheets(); });
+});
+
+/* ============ 1. 登录 / 注册 / 找回密码 / OAuth 交互 ============ */
+document.getElementById('togglePwdBtn').addEventListener('click', () => {
+  const inp = document.getElementById('loginPwd');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+});
+document.getElementById('goRegisterBtn').addEventListener('click', () => navigateTo('register'));
+document.getElementById('backLoginBtn').addEventListener('click', () => navigateTo('login'));
+document.getElementById('forgotBtn').addEventListener('click', () => openSheet('forgot'));
+
+document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await Sub2ApiService.request('POST', '/auth/forgot-password', { email: document.getElementById('forgotEmail').value });
+  closeAllSheets();
+  showToast('重置密码链接已发送至邮箱', 'var(--ac-success)');
+});
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('loginSubmitBtn');
+  btn.disabled = true;
+  const email = document.getElementById('loginEmail').value.trim();
+  const pwd = document.getElementById('loginPwd').value;
+  try {
+    await Sub2ApiService.login(email, pwd);
+    navigateTo('home', { animate: true });
+    showToast('欢迎回来！已同步最新余额', 'var(--ac-success)');
+  } catch (err) {
+    showToast(err.message || '登录失败', 'var(--ac-danger)');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.querySelectorAll('[data-oauth]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const p = btn.dataset.oauth;
+    await Sub2ApiService.oauthStart(p);
+    navigateTo('home', { animate: true });
+    showToast('已通过微信扫码快捷登录', 'var(--ac-success)');
+  });
+});
+
+let codeTimer = null;
+document.getElementById('sendCodeBtn').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const email = document.getElementById('regEmail').value.trim() || 'new@sub2api.dev';
+  await Sub2ApiService.sendVerifyCode(email);
+  document.getElementById('regCode').value = '628491';
+  showToast('验证码已发送（演示已自动填入）', 'var(--ac-pink)');
+  let left = 60;
+  btn.disabled = true;
+  clearInterval(codeTimer);
+  codeTimer = setInterval(() => {
+    left--;
+    btn.textContent = left > 0 ? `${left}s` : '获取验证码';
+    if (left <= 0) { clearInterval(codeTimer); btn.disabled = false; }
+  }, 1000);
+});
+
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await Sub2ApiService.register({
+    username: document.getElementById('regName').value.trim(),
+    email: document.getElementById('regEmail').value.trim(),
+    verify_code: document.getElementById('regCode').value.trim(),
+    password: document.getElementById('regPwd').value
+  });
+  state.user.balance = +(state.user.balance + 5).toFixed(2);
+  navigateTo('home', { animate: true });
+  showToast('🎉 注册成功！已赠送 ¥5.00 体验金', 'var(--ac-pink)');
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('auth_token');
+  state.authed = false;
+  navigateTo('login');
+  showToast('已安全退出登录');
+});
+
+/* ============ 2. 首页交互（余额刷新、7日柱状图、快速入口） ============ */
+document.getElementById('refreshBalanceBtn').addEventListener('click', async () => {
+  const ico = document.getElementById('refreshIco');
+  ico.classList.remove('spinning'); void ico.offsetWidth; ico.classList.add('spinning');
+  await Sub2ApiService.refreshProfile();
+  countUp(document.getElementById('homeBalanceNum'), state.user.balance, { duration: 600, decimals: 2 });
+  showToast('余额与配额已刷新', 'var(--ac-success)');
+});
+
+function renderHomeSpark(activeIdx = 6) {
+  const wrap = document.getElementById('homeSpark');
+  wrap.innerHTML = state.sparkDays.map((item, idx) => `
+    <div class="bar-col ${idx === activeIdx ? 'active' : ''}" data-sidx="${idx}">
+      <div class="bar" style="height:${item.h}%"></div>
+      <span class="day-lbl">${item.d}</span>
+    </div>
+  `).join('');
+  const cur = state.sparkDays[activeIdx];
+  document.getElementById('sparkTip').textContent = `${cur.d === '今天' ? '今天' : '周' + cur.d} · ${cur.calls.toLocaleString()} 次 · ¥${cur.cost}`;
+  wrap.querySelectorAll('.bar-col').forEach(col => {
+    col.addEventListener('click', () => renderHomeSpark(Number(col.dataset.sidx)));
+  });
+}
+renderHomeSpark(6);
+
+document.querySelector('[data-goto-billing="billing"]').addEventListener('click', () => navigateTo('billing', { bseg: 'billing' }));
+document.getElementById('homeRedeemEntry').addEventListener('click', () => {
+  navigateTo('billing', { bseg: 'redeem' });
+  setTimeout(() => document.getElementById('codeInput').focus(), 120);
+});
+document.getElementById('homeNewKeyBtn').addEventListener('click', () => {
+  navigateTo('keys');
+  openKeyFormSheet();
+});
+document.getElementById('announceCard').addEventListener('click', () => {
+  navigateTo('usage');
+  showToast('已为您展开模型费率与缓存命中详情', 'var(--ac-coral)');
+});
+
+/* ============ 3. 密钥页（搜索、筛选、左滑操作、新建与编辑、复制触觉） ============ */
+let openSwipeCard = null;
+
+function renderKeys() {
+  const counts = {
+    all: state.keys.length,
+    ok: state.keys.filter(k => k.status === 'ok').length,
+    warn: state.keys.filter(k => k.status === 'warn').length,
+    dead: state.keys.filter(k => k.status === 'dead').length
+  };
+  ['all', 'ok', 'warn', 'dead'].forEach(k => { document.getElementById('kc-' + k).textContent = counts[k]; });
+  const hdrCnt = document.getElementById('hdrKeyCnt');
+  if (hdrCnt) hdrCnt.textContent = counts.all;
+
+  const kw = state.keySearch.toLowerCase();
+  const list = state.keys.filter(k => {
+    const matchF = state.keyFilter === 'all' || k.status === state.keyFilter;
+    const matchQ = !kw || k.name.toLowerCase().includes(kw) || k.key.toLowerCase().includes(kw);
+    return matchF && matchQ;
+  });
+
+  const statusMeta = {
+    ok:   { cls: 'lamp-ok',   txt: '正常',     color: 'var(--ac-success-text)' },
+    warn: { cls: 'lamp-warn', txt: '即将到期', color: 'var(--ac-warning-text)' },
+    dead: { cls: 'lamp-dead', txt: '已停用',   color: 'var(--ac-text-tertiary)' }
+  };
+
+  const container = document.getElementById('keyListContainer');
+  if (!list.length) {
+    container.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px;color:var(--ac-text-tertiary);font-size:13px">暂无匹配的密钥，点击右上角「新建」创建一把吧 ✨</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(item => {
+    const st = statusMeta[item.status];
+    const masked = item.key.slice(0, 8) + '••••••••' + item.key.slice(-4);
+    const pingBadge = item.lastPing
+      ? `<span class="badge-pill ${item.lastPing.ok ? 'badge-mint' : 'badge-amber'}" style="height:19px;font-size:10px">${item.lastPing.ok ? `✓ ${item.lastPing.ms}ms` : '✗ 受限'}</span>`
+      : '';
+    return `
+      <div class="row-wrap" data-kid="${item.id}">
+        <div class="row-actions">
+          <button class="act act-test" data-kact="test"><span>测连通</span></button>
+          <button class="act act-edit" data-kact="edit"><span>编辑</span></button>
+          <button class="act act-pause" data-kact="toggle"><span>${item.status === 'dead' ? '启用' : '停用'}</span></button>
+          <button class="act act-del" data-kact="del"><span>删除</span></button>
+        </div>
+        <div class="row-card" style="${item.status === 'dead' ? 'opacity:.72' : ''}">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span style="font-size:15px;font-weight:600">${item.name}</span>
+              <span class="badge-pill badge-${item.badge}">${item.group}</span>
+              <span style="font-size:11px;color:${st.color};display:inline-flex;align-items:center;gap:4px"><i class="lamp ${st.cls}"></i>${st.txt}</span>
+              ${pingBadge}
+            </div>
+            <div style="font-size:12px;font-family:var(--font-mono);color:var(--ac-text-tertiary)">${masked}</div>
+            <div style="font-size:11px;color:var(--ac-text-tertiary);display:flex;gap:10px">
+              <span>今日 <b style="color:var(--ac-text-secondary)">${item.todayCalls}</b> 次</span>
+              <span>额度 <b style="color:var(--ac-text-secondary)">${item.quota}</b></span>
+              <span>${item.expire}</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex:none">
+            <button class="test-btn press" data-test-kid="${item.id}" aria-label="测试模型连通">⚡ 测试</button>
+            <button class="copy-btn press" data-copy-key="${item.key}" ${item.status === 'dead' ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} aria-label="复制密钥">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  /* 绑定卡片上的「⚡ 测试」按钮 */
+  container.querySelectorAll('[data-test-kid]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openKeyTestSheet(Number(btn.dataset.testKid));
+    });
+  });
+
+  /* 绑定复制按钮 */
+  container.querySelectorAll('[data-copy-key]:not([disabled])').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const raw = btn.dataset.copyKey;
+      navigator.clipboard?.writeText(raw).catch(() => {});
+      if (navigator.vibrate) navigator.vibrate(10);
+      btn.classList.add('copied');
+      showToast('密钥已复制到剪贴板', 'var(--ac-success)');
+      setTimeout(() => btn.classList.remove('copied'), 1300);
+    });
+  });
+
+  /* 绑定左滑拖拽手势 */
+  const ACTIONS_W = 248, THRESH = 56;
+  container.querySelectorAll('.row-card').forEach(card => {
+    let sx = 0, bx = 0, dragging = false, moved = false;
+    card.addEventListener('pointerdown', e => {
+      if (e.target.closest('.copy-btn') || e.target.closest('.test-btn')) return;
+      dragging = true; moved = false; sx = e.clientX;
+      bx = card.classList.contains('open') ? -ACTIONS_W : 0;
+      card.classList.add('dragging');
+      card.setPointerCapture(e.pointerId);
+    });
+    card.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = Math.max(-ACTIONS_W - 18, Math.min(8, bx + e.clientX - sx));
+      if (Math.abs(e.clientX - sx) > 6) moved = true;
+      card.style.transform = `translateX(${dx}px)`;
+    });
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false; card.classList.remove('dragging'); card.style.transform = '';
+      const dx = bx + e.clientX - sx;
+      if (moved) {
+        if (dx < -THRESH) {
+          if (openSwipeCard && openSwipeCard !== card) openSwipeCard.classList.remove('open');
+          openSwipeCard = card; card.classList.add('open');
+        } else {
+          card.classList.remove('open');
+          if (openSwipeCard === card) openSwipeCard = null;
+        }
+      } else if (card.classList.contains('open')) {
+        card.classList.remove('open'); openSwipeCard = null;
+      }
+    }
+    card.addEventListener('pointerup', endDrag);
+    card.addEventListener('pointercancel', endDrag);
+  });
+
+  /* 绑定左滑动作项 */
+  container.querySelectorAll('[data-kact]').forEach(actBtn => {
+    actBtn.addEventListener('click', async () => {
+      const id = Number(actBtn.closest('.row-wrap').dataset.kid);
+      const item = state.keys.find(k => k.id === id);
+      if (!item) return;
+      const act = actBtn.dataset.kact;
+      if (act === 'test') {
+        openKeyTestSheet(id);
+      } else if (act === 'edit') {
+        openKeyFormSheet(item);
+      } else if (act === 'toggle') {
+        const nextStatus = item.status === 'dead' ? 'ok' : 'dead';
+        await Sub2ApiService.updateKey(id, { status: nextStatus, expire: nextStatus === 'ok' ? '2027-06-30' : '已停用' });
+        showToast(nextStatus === 'ok' ? '密钥已重新启用' : '密钥已停用', 'var(--ac-warning)');
+      } else if (act === 'del') {
+        await Sub2ApiService.deleteKey(id);
+        showToast('密钥已删除', 'var(--ac-danger)');
+      }
+      renderKeys();
+      syncUserUI(false);
+    });
+  });
+}
+
+document.getElementById('keySearchInput').addEventListener('input', e => {
+  state.keySearch = e.target.value.trim();
+  renderKeys();
+});
+document.querySelectorAll('#keyFilterChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#keyFilterChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    state.keyFilter = c.dataset.kfilter;
+    renderKeys();
+  });
+});
+document.getElementById('swipeDemoBtn').addEventListener('click', () => {
+  const first = document.querySelector('#keyListContainer .row-card');
+  if (!first) return;
+  first.classList.add('open');
+  setTimeout(() => first.classList.remove('open'), 1300);
+});
+
+function openKeyFormSheet(editItem = null) {
+  document.getElementById('keySheetTitle').textContent = editItem ? '编辑 API 密钥' : '新建 API 密钥';
+  document.getElementById('editKeyId').value = editItem ? editItem.id : '';
+  document.getElementById('kfName').value = editItem ? editItem.name : '';
+  document.getElementById('kfGroup').value = editItem ? editItem.group : 'Claude 专属';
+  document.getElementById('kfQuota').value = '';
+  openSheet('key-form');
+}
+document.getElementById('openCreateKeyBtn').addEventListener('click', () => openKeyFormSheet());
+
+document.getElementById('keyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const editId = Number(document.getElementById('editKeyId').value);
+  const name = document.getElementById('kfName').value.trim();
+  const group = document.getElementById('kfGroup').value;
+  const quota = document.getElementById('kfQuota').value.trim();
+  const days = Number(document.getElementById('kfDays').value) || 90;
+  if (editId) {
+    await Sub2ApiService.updateKey(editId, { name, group, quota: quota ? `¥${quota}` : '不限额' });
+    showToast('密钥配置已更新', 'var(--ac-success)');
+  } else {
+    await Sub2ApiService.createKey({ name, group, quota: quota ? Number(quota) : undefined, expires_in_days: days });
+    showToast('🎉 新密钥已创建并置顶', 'var(--ac-success)');
+  }
+  closeAllSheets();
+  renderKeys();
+  syncUserUI(false);
+});
+
+/* ---------- 密钥模型连通性测试交互 ---------- */
+let ktProtocol = 'openai';
+
+function openKeyTestSheet(preselectId = null) {
+  const sel = document.getElementById('ktKeySelect');
+  sel.innerHTML = state.keys.map(k =>
+    `<option value="${k.id}">${k.name} · ${k.group}${k.status === 'dead' ? ' (已停用)' : ''}</option>`
+  ).join('');
+  if (preselectId && state.keys.some(k => k.id === preselectId)) {
+    sel.value = String(preselectId);
+  }
+  /* 根据所选密钥分组智能默认勾选匹配模型 */
+  autoPickModelForKey(Number(sel.value));
+  document.getElementById('ktResultBox').innerHTML = '';
+  openSheet('key-test');
+}
+
+function autoPickModelForKey(kid) {
+  const item = state.keys.find(k => k.id === kid);
+  if (!item) return;
+  const defModel = item.group.includes('Codex')
+    ? 'gpt-5-codex'
+    : (item.name.includes('Gemini') ? 'gemini-2.5-pro' : 'claude-sonnet-4-20250514');
+  document.querySelectorAll('#ktModelChips .chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.tmodel === defModel);
+  });
+}
+
+document.getElementById('openTestPanelBtn').addEventListener('click', () => openKeyTestSheet());
+document.getElementById('ktKeySelect').addEventListener('change', e => autoPickModelForKey(Number(e.target.value)));
+
+document.querySelectorAll('#ktProtoSeg button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#ktProtoSeg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ktProtocol = btn.dataset.proto;
+  });
+});
+
+document.querySelectorAll('#ktModelChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => chip.classList.toggle('active'));
+});
+
+document.getElementById('ktSelectAllBtn').addEventListener('click', () => {
+  const chips = [...document.querySelectorAll('#ktModelChips .chip')];
+  const allOn = chips.every(c => c.classList.contains('active'));
+  chips.forEach(c => c.classList.toggle('active', !allOn));
+});
+
+document.getElementById('runKeyTestBtn').addEventListener('click', async () => {
+  const kid = Number(document.getElementById('ktKeySelect').value);
+  const keyItem = state.keys.find(k => k.id === kid);
+  if (!keyItem) return;
+
+  const picked = [...document.querySelectorAll('#ktModelChips .chip.active')].map(c => c.dataset.tmodel);
+  const custom = document.getElementById('ktCustomModel').value.trim();
+  if (custom && !picked.includes(custom)) picked.push(custom);
+  if (!picked.length) {
+    showToast('请至少选择一个或输入一个要测试的模型', 'var(--ac-warning)');
+    return;
+  }
+
+  const prompt = document.getElementById('ktPrompt').value.trim() || 'Reply PONG only.';
+  const btn = document.getElementById('runKeyTestBtn');
+  const box = document.getElementById('ktResultBox');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner" style="width:15px;height:15px"></span><span>正在测试 ${picked.length} 个模型连通性…</span>`;
+  box.innerHTML = '';
+
+  let passCount = 0;
+  for (const model of picked) {
+    const res = await Sub2ApiService.testModelConnectivity({ keyItem, model, protocol: ktProtocol, prompt });
+    if (res.ok) passCount++;
+    keyItem.lastPing = { ok: res.ok, ms: res.ms, model };
+    const card = document.createElement('div');
+    card.className = 'card reveal';
+    card.style.cssText = `padding:11px 13px;border-color:${res.ok ? 'color-mix(in srgb, var(--ac-success) 35%, var(--ac-border))' : 'color-mix(in srgb, var(--ac-danger) 35%, var(--ac-border))'};background:${res.ok ? 'var(--ac-success-soft)' : 'var(--ac-danger-soft)'}`;
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span style="font-size:13px;font-weight:600;font-family:var(--font-mono);color:var(--ac-text)">${res.model}</span>
+        <span class="badge-pill ${res.ok ? 'badge-mint' : 'badge-coral'}" style="background:var(--ac-surface)">
+          ${res.ok ? `✓ ${res.status} · ${res.ms}ms` : `✗ ${res.status || 'ERR'} · ${res.ms}ms`}
+        </span>
+      </div>
+      <div style="font-size:12px;color:var(--ac-text-secondary);margin-top:5px;line-height:1.45;word-break:break-word">
+        ${res.ok ? `回复：<b>${res.reply}</b> <span style="color:var(--ac-text-tertiary)">(${res.tokens} tok)</span>` : res.reply}
+      </div>`;
+    box.appendChild(card);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<span>⚡ 重新发送测试请求</span>`;
+  renderKeys();
+  showToast(`测试完成：${passCount}/${picked.length} 个模型连通正常`, passCount === picked.length ? 'var(--ac-success)' : 'var(--ac-warning)');
+});
+
+renderKeys();
+
+/* ============ 4. 用量页（多周期切换、模型占比条、实时调用日志） ============ */
+const USAGE_DATA = {
+  today: {
+    tok: '326,400', cost: '¥4.82', rpm: 'RPM 18 · 680ms',
+    models: [
+      { name: 'claude-sonnet-4-20250514', pct: 52, cost: '¥2.51', color: 'var(--ac-coral)' },
+      { name: 'gpt-5-codex', pct: 26, cost: '¥1.25', color: 'var(--ac-blue)' },
+      { name: 'gemini-2.5-pro', pct: 15, cost: '¥0.72', color: 'var(--ac-pink)' },
+      { name: 'deepseek-r1', pct: 7, cost: '¥0.34', color: 'var(--ac-success)' }
+    ],
+    logs: [
+      { m: 'claude-sonnet-4', k: '生产主力', t: '14:28:12', ms: '640ms', tok: '入 1.8k / 缓存 6.2k / 出 520', fee: '-¥0.024', badge: 'coral' },
+      { m: 'gpt-5-codex', k: 'Cursor 极速', t: '14:26:49', ms: '510ms', tok: '入 940 / 出 310', fee: '-¥0.015', badge: 'blue' },
+      { m: 'gemini-2.5-pro', k: '多模态测试', t: '14:19:03', ms: '820ms', tok: '入 3.1k / 出 680', fee: '-¥0.019', badge: 'pink' }
+    ]
+  },
+  '7d': {
+    tok: '2,480,900', cost: '¥31.88', rpm: '均延迟 650ms',
+    models: [
+      { name: 'claude-sonnet-4-20250514', pct: 58, cost: '¥18.49', color: 'var(--ac-coral)' },
+      { name: 'gpt-5-codex', pct: 24, cost: '¥7.65', color: 'var(--ac-blue)' },
+      { name: 'gemini-2.5-pro', pct: 18, cost: '¥5.74', color: 'var(--ac-pink)' }
+    ],
+    logs: [
+      { m: 'claude-sonnet-4', k: '生产主力', t: '近 7 日汇总', ms: '4,210 次', tok: '缓存命中率 71%', fee: '-¥18.49', badge: 'coral' },
+      { m: 'gpt-5-codex', k: 'Cursor 极速', t: '近 7 日汇总', ms: '1,980 次', tok: '代码补全流', fee: '-¥7.65', badge: 'blue' }
+    ]
+  },
+  '30d': {
+    tok: '9,842,000', cost: '¥118.60', rpm: '可用率 99.94%',
+    models: [
+      { name: 'claude-sonnet-4-20250514', pct: 61, cost: '¥72.35', color: 'var(--ac-coral)' },
+      { name: 'gpt-5-codex', pct: 22, cost: '¥26.09', color: 'var(--ac-blue)' },
+      { name: 'gemini-2.5-pro', pct: 17, cost: '¥20.16', color: 'var(--ac-pink)' }
+    ],
+    logs: [
+      { m: '全模型月度账单汇总', k: '4 把活跃密钥', t: '近 30 天', ms: '26,400 次', tok: '累计省 ¥39.50', fee: '-¥118.60', badge: 'mint' }
+    ]
+  }
+};
+
+function renderUsage(period = 'today') {
+  const d = USAGE_DATA[period];
+  document.getElementById('uTotalTok').textContent = d.tok;
+  document.getElementById('uTotalCost').textContent = d.cost;
+  document.getElementById('usageLatencyBadge').textContent = d.rpm;
+  document.getElementById('modelBreakdown').innerHTML = d.models.map(m => `
+    <div class="model-bar-row">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span style="font-weight:500">${m.name}</span>
+        <span style="color:var(--ac-text-secondary)">${m.cost} (${m.pct}%)</span>
+      </div>
+      <div class="progress-track" style="height:7px"><div style="width:${m.pct}%;background:${m.color};border-radius:999px"></div></div>
+    </div>
+  `).join('');
+  document.getElementById('usageLogList').innerHTML = d.logs.map(l => `
+    <div class="tx">
+      <span class="badge-pill badge-${l.badge}">${l.m}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500">${l.k} · <span style="color:var(--ac-text-tertiary);font-size:12px">${l.ms}</span></div>
+        <div style="font-size:11px;color:var(--ac-text-tertiary);margin-top:2px">${l.tok} · ${l.t}</div>
+      </div>
+      <span style="font-size:14px;font-weight:600;color:var(--ac-text-secondary);font-variant-numeric:tabular-nums">${l.fee}</span>
+    </div>
+  `).join('');
+}
+document.querySelectorAll('#usagePeriodChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#usagePeriodChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    Sub2ApiService.request('GET', `/usage/dashboard/snapshot-v2?period=${c.dataset.uperiod}`);
+    renderUsage(c.dataset.uperiod);
+  });
+});
+renderUsage('today');
+
+/* ============ 5. 账单流水 + 兑换码彩带三态机 + 在线充值 ============ */
+function setBillingSeg(seg) {
+  state.billingSeg = seg;
+  document.querySelectorAll('#billingSeg button').forEach(b => b.classList.toggle('active', b.dataset.bseg === seg));
+  ['billing', 'redeem', 'topup'].forEach(k => { document.getElementById('bview-' + k).hidden = k !== seg; });
+  if (state.currentRoute === 'billing') document.getElementById('headerTitle').innerHTML = TAB_TITLES.billing();
+}
+document.querySelectorAll('#billingSeg button').forEach(b => {
+  b.addEventListener('click', () => setBillingSeg(b.dataset.bseg));
+});
+
+const BILL_RANGES = {
+  '7d':  { from: '12-13', series: [1255, 1248, 1266, 1259, 1272, 1268, 1280.5], inSum: 200, outSum: 86.42, rows: [
+    { t: '充值 · 支付宝', m: '今天 11:20', a: '200.00', dir: 'in', badge: 'mint' },
+    { t: 'API 消耗 · Claude 4', m: '今天 14:00', a: '4.82', dir: 'out', badge: 'coral' },
+    { t: '阶梯折扣返还', m: '昨天 23:59', a: '1.26', dir: 'in', badge: 'pink' }
+  ]},
+  '30d': { from: '11-19', series: [1120, 1160, 1148, 1195, 1225, 1242, 1280.5], inSum: 450, outSum: 218.60, rows: [
+    { t: '兑换码到账', m: '12-15 21:40', a: '50.00', dir: 'in', badge: 'pink' },
+    { t: '充值 · 微信支付', m: '12-06 10:12', a: '200.00', dir: 'in', badge: 'mint' },
+    { t: '月度 API 汇总扣费', m: '近 30 天', a: '118.60', dir: 'out', badge: 'blue' }
+  ]},
+  '3m':  { from: '09-19', series: [940, 1020, 1095, 1150, 1210, 1250, 1280.5], inSum: 1200, outSum: 760.50, rows: [
+    { t: '季度充值汇总 ×4', m: '09-20 ~ 12-18', a: '1200.00', dir: 'in', badge: 'mint' },
+    { t: '季度模型调用汇总', m: '近 3 个月', a: '760.50', dir: 'out', badge: 'coral' }
+  ]}
+};
+let curBillRange = '7d';
+
+function drawBillTrend(range) {
+  const svg = document.getElementById('trendSvg');
+  if (!svg) return;
+  const ptsRaw = [...BILL_RANGES[range].series];
+  ptsRaw[ptsRaw.length - 1] = state.user.balance;
+  const W = 320, H = 68, pad = 7;
+  const min = Math.min(...ptsRaw), max = Math.max(...ptsRaw);
+  const pts = ptsRaw.map((v, i) => [
+    pad + i * ((W - pad * 2) / (ptsRaw.length - 1)),
+    H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2)
+  ]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = `${line} L ${W - pad} ${H} L ${pad} ${H} Z`;
+  const last = pts[pts.length - 1];
+  const stroke = getComputedStyle(phone).getPropertyValue('--ac-primary').trim() || '#F97352';
+  svg.innerHTML = `
+    <defs><linearGradient id="bGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${stroke}" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="${stroke}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#bGrad)"/>
+    <path d="${line}" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="${stroke}"/>`;
+}
+
+function renderBilling(range = '7d') {
+  curBillRange = range;
+  const r = BILL_RANGES[range];
+  document.getElementById('trendFrom').textContent = r.from;
+  const extraIn = state.extraTx.reduce((s, x) => s + Number(x.a), 0);
+  document.getElementById('sumInNum').textContent = (r.inSum + extraIn).toFixed(2);
+  document.getElementById('sumOutNum').textContent = r.outSum.toFixed(2);
+  drawBillTrend(range);
+
+  const allRows = [...state.extraTx, ...r.rows];
+  document.getElementById('txList').innerHTML = allRows.map(row => `
+    <div class="tx">
+      <span class="tile tile-${row.badge}" style="width:36px;height:36px;font-weight:700;font-size:13px">${row.dir === 'in' ? '＋' : '－'}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:500">${row.t}</div>
+        <div style="font-size:11px;color:var(--ac-text-tertiary);margin-top:2px">${row.m}</div>
+      </div>
+      <span style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:${row.dir === 'in' ? 'var(--ac-success-text)' : 'var(--ac-text-secondary)'}">${row.dir === 'in' ? '+' : '-'}¥${row.a}</span>
+    </div>
+  `).join('');
+}
+document.querySelectorAll('#billRangeChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#billRangeChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    renderBilling(c.dataset.brange);
+  });
+});
+document.getElementById('exportBillBtn').addEventListener('click', () => showToast('账单 CSV 已生成并开始下载', 'var(--ac-blue)'));
+
+/* 兑换码三态机 + 暖橙/樱粉/晴蓝/蜜金马卡龙彩带 */
+const codeInput = document.getElementById('codeInput');
+const redeemSubmitBtn = document.getElementById('redeemSubmitBtn');
+
+function renderRedeemHistory() {
+  document.getElementById('redeemHistoryList').innerHTML = state.redeemHistory.map(h => `
+    <div class="tx">
+      <span class="badge-pill badge-pink">卡密</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-family:var(--font-mono);font-weight:500">${h.code}</div>
+        <div style="font-size:11px;color:var(--ac-text-tertiary)">${h.time}</div>
+      </div>
+      <span style="font-size:14px;font-weight:600;color:var(--ac-success-text)">${h.val}</span>
+    </div>
+  `).join('');
+}
+renderRedeemHistory();
+
+codeInput.addEventListener('input', () => {
+  codeInput.value = codeInput.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  redeemSubmitBtn.disabled = codeInput.value.replace(/-/g, '').length < 6;
+});
+document.getElementById('fillDemoCodeBtn').addEventListener('click', () => {
+  codeInput.value = 'WARM-8F3K-92QH-50';
+  redeemSubmitBtn.disabled = false;
+});
+
+function launchWarmConfetti(container) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#F97352', '#F26B94', '#459BF5', '#FBB74B', '#2EB886'];
+  const cx = container.clientWidth / 2, cy = container.clientHeight * 0.32;
+  for (let i = 0; i < 32; i++) {
+    const p = document.createElement('i');
+    const w = 6 + Math.random() * 5, h = 8 + Math.random() * 6;
+    p.style.cssText = `position:absolute;left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px;border-radius:${i % 2 ? '3px' : '999px'};background:${colors[i % colors.length]};`;
+    container.appendChild(p);
+    const angle = -Math.PI / 2 + (Math.random() - .5) * 2.3;
+    const dist = 70 + Math.random() * 115;
+    const dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist;
+    const rot = Math.random() * 720 - 360;
+    p.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx * .7}px, ${dy}px) rotate(${rot * .5}deg)`, opacity: 1, offset: .45 },
+      { transform: `translate(${dx}px, ${dy + 165}px) rotate(${rot}deg)`, opacity: 0 }
+    ], { duration: 950 + Math.random() * 420, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).onfinish = () => p.remove();
+  }
+  setTimeout(() => container.replaceChildren(), 1700);
+}
+
+redeemSubmitBtn.addEventListener('click', () => {
+  const code = codeInput.value.trim();
+  if (!code) return;
+  document.getElementById('redeemInputCard').hidden = true;
+  document.getElementById('redeemPendingCard').hidden = false;
+  setTimeout(async () => {
+    const res = await Sub2ApiService.redeem(code);
+    document.getElementById('redeemPendingCard').hidden = true;
+    document.getElementById('redeemSuccessCard').hidden = false;
+    launchWarmConfetti(document.getElementById('confettiFx'));
+    countUp(document.getElementById('redeemAfterBal'), res.new_balance, { duration: 800, decimals: 2 });
+    if (navigator.vibrate) navigator.vibrate([12, 40, 18]);
+    renderRedeemHistory();
+    syncUserUI(false);
+  }, 750);
+});
+
+document.getElementById('redeemAgainBtn').addEventListener('click', () => {
+  document.getElementById('redeemSuccessCard').hidden = true;
+  document.getElementById('redeemInputCard').hidden = false;
+  codeInput.value = ''; redeemSubmitBtn.disabled = true;
+});
+document.getElementById('redeemToBillBtn').addEventListener('click', () => {
+  document.getElementById('redeemSuccessCard').hidden = true;
+  document.getElementById('redeemInputCard').hidden = false;
+  codeInput.value = ''; redeemSubmitBtn.disabled = true;
+  setBillingSeg('billing');
+  renderBilling(curBillRange);
+  syncUserUI(true);
+});
+
+/* 在线充值（页内 + 全局充值 Sheet 同步到账） */
+let inlineAmt = 100, inlinePay = '支付宝', sheetAmt = 100;
+const BONUS_MAP = { 20: 0, 50: 0, 100: 5, 200: 12, 300: 20 };
+
+document.querySelectorAll('#inlineAmtGrid .amt-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('#inlineAmtGrid .amt-item').forEach(x => x.classList.remove('active'));
+    item.classList.add('active');
+    inlineAmt = Number(item.dataset.amt);
+    const b = BONUS_MAP[inlineAmt] || 0;
+    document.getElementById('inlinePayBtn').textContent = `立即支付 ¥${inlineAmt}.00${b ? `（实得 ¥${inlineAmt + b}.00）` : ''}`;
+  });
+});
+document.querySelectorAll('#payChannelChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#payChannelChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    inlinePay = c.dataset.pay;
+  });
+});
+document.getElementById('inlinePayBtn').addEventListener('click', async () => {
+  const b = BONUS_MAP[inlineAmt] || 0;
+  await Sub2ApiService.createOrder(inlineAmt, b, inlinePay);
+  setBillingSeg('billing');
+  renderBilling(curBillRange);
+  syncUserUI(true);
+  showToast(`🎉 充值成功！已到账 ¥${inlineAmt + b}.00`, 'var(--ac-success)');
+});
+
+document.querySelectorAll('#sheetAmtGrid .amt-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('#sheetAmtGrid .amt-item').forEach(x => x.classList.remove('active'));
+    item.classList.add('active');
+    sheetAmt = Number(item.dataset.samt);
+    document.getElementById('sheetPayConfirmBtn').textContent = `使用支付宝充值 ¥${sheetAmt}.00`;
+  });
+});
+document.getElementById('sheetPayConfirmBtn').addEventListener('click', async () => {
+  const b = BONUS_MAP[sheetAmt] || 0;
+  await Sub2ApiService.createOrder(sheetAmt, b, '支付宝');
+  closeAllSheets();
+  renderBilling(curBillRange);
+  syncUserUI(true);
+  showToast(`🎉 充值到账 +¥${sheetAmt + b}.00`, 'var(--ac-success)');
+});
+
+/* ============ 6. 我的页 & 一键接入 & 接口联调面板 ============ */
+document.getElementById('toggleAlertRow').addEventListener('click', async () => {
+  state.user.alertOn = !state.user.alertOn;
+  await Sub2ApiService.request('PUT', '/user', { balance_notify_enabled: state.user.alertOn, balance_notify_threshold: 20 });
+  document.getElementById('alertStatusText').textContent = state.user.alertOn ? '已开启 · 低于 ¥20.00 自动提醒' : '已关闭邮件余额提醒';
+  const pill = document.getElementById('alertSwitchPill');
+  pill.textContent = state.user.alertOn ? '开启' : '关闭';
+  pill.className = 'badge-pill ' + (state.user.alertOn ? 'badge-mint' : 'badge-coral');
+});
+
+document.getElementById('copyEnvBtn').addEventListener('click', () => {
+  navigator.clipboard?.writeText(document.getElementById('envSnippet').textContent).catch(() => {});
+  closeAllSheets();
+  showToast('环境变量已复制，可直接粘贴到终端', 'var(--ac-blue)');
+});
+
+document.getElementById('mockModeToggle').addEventListener('change', e => {
+  CONFIG.MOCK_MODE = e.target.checked;
+  CONFIG.API_BASE = document.getElementById('apiBaseInput').value.trim() || '/api/v1';
+  document.getElementById('apiModeDesc').textContent = CONFIG.MOCK_MODE
+    ? '当前：Mock 演示（可一键切 /api/v1 真实接口）'
+    : `当前：直连真实后端 (${CONFIG.API_BASE})`;
+  showToast(CONFIG.MOCK_MODE ? '已切回本地 Mock 演示模式' : `已开启真实后端请求：${CONFIG.API_BASE}`);
+});
+document.getElementById('apiBaseInput').addEventListener('change', e => {
+  CONFIG.API_BASE = e.target.value.trim() || '/api/v1';
+});
+
+/* 初始化默认停留在登录页，方便完整体验 登录 -> 首页 -> 各页面互跳 */
+renderBilling('7d');
+logApi('READY', '/ui-mounted', { views: 7, mock: true });
+</script>
+</body>
+</html>

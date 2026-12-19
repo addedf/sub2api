@@ -1,69 +1,89 @@
 /* ============================================================
- * sub2api 移动端改版设计 Token · 轮 2
- * 方向：莫兰迪为底、动森为魂
- * 前缀 --ac-，与现有 --c-* / --ui-* 体系并行，改版期互不干扰
- * light 定义于 :root，dark 覆盖于 .dark（对齐现有 darkMode:'class'）
+ * sub2api 移动端改版设计 Token · v2 暖阳轻快版
+ * 方向：暖奶油底 × 珊瑚橙 · 樱花粉 · 晴空蓝 轻快三原色
+ * 前缀 --ac-，与现有 --c-* / --ui-* 体系并行，互不干扰
+ * 支持：Light / Dark 双主题 + data-accent="coral|pink|blue" 主色预设切换
  * ============================================================ */
 
 :root {
-  /* ---------- 表面：灰绿底 + 灰杏暖面 ---------- */
-  --ac-bg: #EEF1EC;               /* 页面底：低饱和灰绿 */
-  --ac-bg-sunken: #E5EAE1;        /* 凹陷区：分段控件底、下拉刷新区 */
-  --ac-surface: #FAFBF8;          /* 卡片面 */
-  --ac-surface-raised: #FFFFFF;   /* 浮层面：sheet / dialog / popover */
-  --ac-surface-warm: #F5EFE6;     /* 灰杏暖面：提示条、空状态、引导卡 */
-  --ac-border: #DDE2D9;
-  --ac-border-strong: #C7CFC2;
+  /* ---------- 表面：暖奶油底 + 纯净白卡 + 晨曦三色柔光 ---------- */
+  --ac-bg: #FFF8F3;               /* 页面底：暖杏奶油白，轻盈透气 */
+  --ac-bg-sunken: #F7EDE5;        /* 凹陷区：燕麦暖底（分段控件、筛选轨道） */
+  --ac-surface: #FFFFFF;          /* 卡片面：纯净白卡，凸显粉橙蓝轻快色彩 */
+  --ac-surface-raised: #FFFFFF;   /* 浮层面：Bottom Sheet / Dialog / TabBar */
+  --ac-surface-warm: #FFF1E6;     /* 暖蜜杏面：公告条、温馨提示卡 */
+  --ac-hero-grad: linear-gradient(135deg, #FFF2E7 0%, #FFEBF1 52%, #EAF4FF 100%);
+  --ac-border: #F2E4DA;
+  --ac-border-strong: #E3CFC2;
 
-  /* ---------- 文本 ---------- */
-  --ac-text: #2C332E;
-  --ac-text-secondary: #5C665F;
-  --ac-text-tertiary: #8B948D;
-  --ac-text-disabled: #B9C0B6;
-  --ac-text-inverse: #F6F9F4;
+  /* ---------- 文本：暖可可墨色（告别冷灰/灰绿） ---------- */
+  --ac-text: #2C1F1A;
+  --ac-text-secondary: #6F5A50;
+  --ac-text-tertiary: #A28C81;
+  --ac-text-disabled: #CEBEB5;
+  --ac-text-inverse: #FFFDFB;
 
-  /* ---------- 主色：降饱和 cyan/teal 固定色阶 ---------- */
-  --ac-primary-50: #F0F5F3;
-  --ac-primary-100: #DCE9E5;
-  --ac-primary-200: #C0D8D2;
-  --ac-primary-300: #9FBFB8;
-  --ac-primary-400: #7FA5A0;
-  --ac-primary-500: #5F8B85;
-  --ac-primary-600: #456B66;
-  --ac-primary-700: #375854;
-  --ac-primary-800: #304845;
-  --ac-primary-900: #283B38;
-  --ac-primary-950: #17211F;
-  --ac-primary: #456B66;            /* 动作/选中，light 取 600 */
-  --ac-primary-hover: #3C5B57;
-  --ac-primary-active: #375854;
-  --ac-on-primary: #F4FAF8;         /* 主色面上的文字 */
-  --ac-primary-soft: #E1EDE9;       /* 选中底/标签底 */
-  --ac-primary-soft-text: #375854;
+  /* ---------- 三支轻快主题色：珊瑚橙 · 樱花粉 · 晴空蓝 ---------- */
+  /* 1) 珊瑚暖橙（Coral Orange —— 默认主动作色） */
+  --ac-coral: #F97352;
+  --ac-coral-hover: #EE6240;
+  --ac-coral-active: #E05432;
+  --ac-coral-soft: #FFEAE3;
+  --ac-coral-text: #C84727;
 
-  /* ---------- 强调色：全场唯一（余额等关键数字），动森铃钱金 ---------- */
-  --ac-accent: #A87E35;
-  --ac-accent-strong: #8F6A2A;
-  --ac-accent-soft: #F3E8D2;
-  --ac-on-accent: #FDF9EF;
+  /* 2) 樱花蜜粉（Sakura Pink —— 兑换/礼遇/返利/创意标签） */
+  --ac-pink: #F26B94;
+  --ac-pink-hover: #E55883;
+  --ac-pink-active: #D64873;
+  --ac-pink-soft: #FFE8F0;
+  --ac-pink-text: #C03E67;
 
-  /* ---------- 语义色（莫兰迪化，色板无关）---------- */
-  --ac-success: #5E8F71;
-  --ac-success-text: #4A7A5D;
-  --ac-success-soft: #E4EEE7;
-  --ac-warning: #C09752;
-  --ac-warning-text: #96702F;
-  --ac-warning-soft: #F4EBD8;
-  --ac-danger: #A9645E;
-  --ac-danger-text: #95524D;
-  --ac-danger-soft: #F3E3E1;
-  --ac-info: #456B66;               /* info 复用主色，不引入新色相 */
-  --ac-info-soft: #E1EDE9;
+  /* 3) 晴空微风蓝（Sky Blue —— 密钥/趋势图/接入/清爽平衡色） */
+  --ac-blue: #459BF5;
+  --ac-blue-hover: #3189E6;
+  --ac-blue-active: #2278D4;
+  --ac-blue-soft: #E7F3FF;
+  --ac-blue-text: #1F6EC4;
 
-  /* ---------- 圆角：16–20 ---------- */
+  /* ---------- 主色别名（默认映射珊瑚暖橙，支持一键切换樱粉/晴蓝） ---------- */
+  --ac-primary-50: #FFF5F2;
+  --ac-primary-100: #FFEAE3;
+  --ac-primary-200: #FFD1C2;
+  --ac-primary-300: #FFB099;
+  --ac-primary-400: #FC8F73;
+  --ac-primary-500: #F97352;
+  --ac-primary-600: #EE6240;
+  --ac-primary-700: #C84727;
+  --ac-primary: var(--ac-coral);
+  --ac-primary-hover: var(--ac-coral-hover);
+  --ac-primary-active: var(--ac-coral-active);
+  --ac-on-primary: #FFFFFF;
+  --ac-primary-soft: var(--ac-coral-soft);
+  --ac-primary-soft-text: var(--ac-coral-text);
+
+  /* ---------- 金额强调色：暖蜜琥珀金（余额等关键数字） ---------- */
+  --ac-accent: #E68416;
+  --ac-accent-strong: #C66B06;
+  --ac-accent-soft: #FFF2D9;
+  --ac-on-accent: #FFFBF5;
+
+  /* ---------- 语义色（明亮清透） ---------- */
+  --ac-success: #2EB886;
+  --ac-success-text: #1A875F;
+  --ac-success-soft: #E3F8EF;
+  --ac-warning: #F59E0B;
+  --ac-warning-text: #B45309;
+  --ac-warning-soft: #FEF3C7;
+  --ac-danger: #EF5B5B;
+  --ac-danger-text: #C53535;
+  --ac-danger-soft: #FEE8E8;
+  --ac-info: var(--ac-blue);
+  --ac-info-soft: var(--ac-blue-soft);
+
+  /* ---------- 圆角：16–22 亲和圆润 ---------- */
   --ac-radius-card: 20px;
   --ac-radius-control: 16px;
-  --ac-radius-inner: 12px;          /* 卡内嵌套元素：标签、代码块 */
+  --ac-radius-inner: 12px;
   --ac-radius-pill: 999px;
 
   /* ---------- 间距：4 / 8 / 12 / 16 / 24 ---------- */
@@ -81,29 +101,30 @@
   --ac-font-display: 28px;   --ac-leading-display: 1.2;
   --ac-weight-regular: 400;
   --ac-weight-medium: 500;
-  --ac-weight-bold: 600;     /* 移动小屏用 600 代替 700，避免发糊 */
+  --ac-weight-bold: 600;
 
   /* ---------- 触控与人体工学 ---------- */
-  --ac-touch-target: 44px;          /* 最小可点目标（内建，替代补丁） */
-  --ac-control-h: 44px;             /* 按钮/输入标准高 */
-  --ac-control-h-sm: 36px;          /* 紧凑按钮（仍保证点击区 44） */
-  --ac-input-font: 16px;            /* 输入框字号，防 iOS 聚焦缩放 */
-  --ac-tabbar-h: 56px;
+  --ac-touch-target: 44px;
+  --ac-control-h: 44px;
+  --ac-control-h-sm: 36px;
+  --ac-input-font: 16px;            /* 防 iOS Safari 聚焦自动缩放 */
+  --ac-tabbar-h: 58px;
   --ac-header-h: 52px;
-  --ac-list-row-h: 64px;            /* ListCard 数据行最小高 */
+  --ac-list-row-h: 64px;
 
-  /* ---------- 阴影：莫兰迪软影（无 glow）---------- */
-  --ac-shadow-card: 0 2px 8px rgba(44, 51, 46, 0.06);
-  --ac-shadow-card-hover: 0 8px 24px rgba(44, 51, 46, 0.10);
-  --ac-shadow-sheet: 0 -8px 32px rgba(44, 51, 46, 0.14);
-  --ac-shadow-overlay: 0 12px 40px rgba(44, 51, 46, 0.18);
+  /* ---------- 阴影：暖调空气感软影 ---------- */
+  --ac-shadow-card: 0 4px 16px rgba(168, 108, 78, 0.06);
+  --ac-shadow-card-hover: 0 10px 28px rgba(168, 108, 78, 0.11);
+  --ac-shadow-primary: 0 6px 18px color-mix(in srgb, var(--ac-primary) 28%, transparent);
+  --ac-shadow-sheet: 0 -8px 32px rgba(92, 54, 36, 0.12);
+  --ac-shadow-overlay: 0 16px 44px rgba(68, 38, 24, 0.18);
 
   /* ---------- 动效 ---------- */
   --ac-dur-fast: 150ms;
   --ac-dur-base: 250ms;
   --ac-ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --ac-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);  /* sheet 上滑回弹感 */
-  --ac-press-scale: 0.97;           /* active 按压反馈（替代触屏 hover，与三份 mockup 一致） */
+  --ac-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ac-press-scale: 0.97;
 
   /* ---------- 层级 ---------- */
   --ac-z-header: 30;
@@ -116,63 +137,104 @@
   --ac-safe-top: env(safe-area-inset-top, 0px);
   --ac-safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* ---------- 图表（移动端高度与降载）---------- */
+  /* ---------- 图表 ---------- */
   --ac-chart-h: 200px;
   --ac-chart-h-collapsed: 120px;
 }
 
-/* ---------- 暗色主题：一等公民，暖灰绿炭底 ---------- */
-.dark {
-  --ac-bg: #1B211D;
-  --ac-bg-sunken: #161B18;
-  --ac-surface: #242B26;
-  --ac-surface-raised: #2B332D;
-  --ac-surface-warm: #2D2A22;       /* 暗版灰杏 */
-  --ac-border: #3A423B;
-  --ac-border-strong: #4B554C;
-
-  --ac-text: #E9EDE6;
-  --ac-text-secondary: #B3BBB0;
-  --ac-text-tertiary: #7E887E;
-  --ac-text-disabled: #59615A;
-  --ac-text-inverse: #232925;
-
-  /* 主色阶不变，暗色取浅段 + 深字（动森浅钮感） */
-  --ac-primary: #7FA5A0;
-  --ac-primary-hover: #8BB0AB;
-  --ac-primary-active: #93BAB4;
-  --ac-on-primary: #14201D;
-  --ac-primary-soft: #2B3B37;
-  --ac-primary-soft-text: #9CC3BD;
-
-  --ac-accent: #E2BC72;
-  --ac-accent-strong: #EDCB87;
-  --ac-accent-soft: #3B3423;
-  --ac-on-accent: #221C0E;
-
-  --ac-success: #9CC7A9;
-  --ac-success-text: #9CC7A9;
-  --ac-success-soft: #26332A;
-  --ac-warning: #D9BC85;
-  --ac-warning-text: #D9BC85;
-  --ac-warning-soft: #362F20;
-  --ac-danger: #DCA6A0;
-  --ac-danger-text: #DCA6A0;
-  --ac-danger-soft: #3B2B29;
-  --ac-info: #7FA5A0;
-  --ac-info-soft: #2B3B37;
-
-  --ac-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --ac-shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.38);
-  --ac-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.45);
-  --ac-shadow-overlay: 0 12px 40px rgba(0, 0, 0, 0.5);
+/* ---------- 主色预设：樱花蜜粉 ---------- */
+[data-accent="pink"] {
+  --ac-primary: var(--ac-pink);
+  --ac-primary-hover: var(--ac-pink-hover);
+  --ac-primary-active: var(--ac-pink-active);
+  --ac-primary-soft: var(--ac-pink-soft);
+  --ac-primary-soft-text: var(--ac-pink-text);
+  --ac-primary-200: #FFC8DA;
+  --ac-primary-300: #FFA3C0;
 }
 
-/* ---------- 使用示例（说明用，可直接引用）
- * 卡片：   background: var(--ac-surface); border-radius: var(--ac-radius-card);
- *          box-shadow: var(--ac-shadow-card); padding: var(--ac-space-4);
- * 主按钮： background: var(--ac-primary); color: var(--ac-on-primary);
- *          height: var(--ac-control-h); border-radius: var(--ac-radius-control);
- * 余额：   color: var(--ac-accent); font-size: var(--ac-font-display);
- * 暗色：   根元素挂 .dark 即全量切换，无需组件层判断
- * ---------- */
+/* ---------- 主色预设：晴空暖蓝 ---------- */
+[data-accent="blue"] {
+  --ac-primary: var(--ac-blue);
+  --ac-primary-hover: var(--ac-blue-hover);
+  --ac-primary-active: var(--ac-blue-active);
+  --ac-primary-soft: var(--ac-blue-soft);
+  --ac-primary-soft-text: var(--ac-blue-text);
+  --ac-primary-200: #BFE0FF;
+  --ac-primary-300: #8FC7FF;
+}
+
+/* ---------- 暗色主题：暖夜可可底 + 马卡龙柔光（一等公民，不发冷灰） ---------- */
+.dark {
+  --ac-bg: #1D1718;
+  --ac-bg-sunken: #151011;
+  --ac-surface: #271F21;
+  --ac-surface-raised: #31272A;
+  --ac-surface-warm: #32241F;
+  --ac-hero-grad: linear-gradient(135deg, #34231F 0%, #33212A 52%, #1F2835 100%);
+  --ac-border: #3D3134;
+  --ac-border-strong: #534246;
+
+  --ac-text: #FBF2EE;
+  --ac-text-secondary: #C9B5AC;
+  --ac-text-tertiary: #927E76;
+  --ac-text-disabled: #61504B;
+  --ac-text-inverse: #231A1B;
+
+  --ac-coral: #FF9478;
+  --ac-coral-hover: #FFA38A;
+  --ac-coral-active: #FFB19C;
+  --ac-coral-soft: #3E2620;
+  --ac-coral-text: #FFB6A1;
+
+  --ac-pink: #FF8EB0;
+  --ac-pink-hover: #FF9EBC;
+  --ac-pink-active: #FFADC7;
+  --ac-pink-soft: #3D232C;
+  --ac-pink-text: #FFB3CA;
+
+  --ac-blue: #74B9FF;
+  --ac-blue-hover: #89C4FF;
+  --ac-blue-active: #9ECEFF;
+  --ac-blue-soft: #1E2F42;
+  --ac-blue-text: #A6D3FF;
+
+  --ac-primary-200: #4A3029;
+  --ac-primary-300: #70453A;
+  --ac-on-primary: #26100A;
+
+  --ac-accent: #FBB74B;
+  --ac-accent-strong: #FCC973;
+  --ac-accent-soft: #3C2E1B;
+  --ac-on-accent: #261B0A;
+
+  --ac-success: #5ED6A8;
+  --ac-success-text: #7BE2BA;
+  --ac-success-soft: #1E352C;
+  --ac-warning: #FBBF24;
+  --ac-warning-text: #FCD34D;
+  --ac-warning-soft: #3A2E1A;
+  --ac-danger: #F98686;
+  --ac-danger-text: #FCA5A5;
+  --ac-danger-soft: #3D2425;
+  --ac-info: var(--ac-blue);
+  --ac-info-soft: var(--ac-blue-soft);
+
+  --ac-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --ac-shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.40);
+  --ac-shadow-primary: 0 6px 18px rgba(0, 0, 0, 0.32);
+  --ac-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.48);
+  --ac-shadow-overlay: 0 16px 44px rgba(0, 0, 0, 0.55);
+}
+
+.dark[data-accent="pink"] {
+  --ac-on-primary: #2A0E18;
+  --ac-primary-200: #492835;
+  --ac-primary-300: #6E3A4E;
+}
+
+.dark[data-accent="blue"] {
+  --ac-on-primary: #0B1E33;
+  --ac-primary-200: #23384F;
+  --ac-primary-300: #325378;
+}

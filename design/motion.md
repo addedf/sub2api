@@ -1,7 +1,7 @@
 # 移动端动效总规范 · motion.md（轮 6）
 
-> 适用范围：sub2api 移动端改版全部界面。参考实现见 `design/mockup-home.html` / `mockup-keys.html` / `mockup-redeem-billing.html`（轮 3-5）。
-> 总基调：**莫兰迪的克制** —— 动效只做「反馈、引导、状态」三件事；全场唯一庆祝动效是兑换成功彩带（调皮时刻，见轮 5）。
+> 适用范围：sub2api 移动端改版全部界面。完整交互参考实现见 `design/index.html`（单文件全流程交互稿，涵盖登录/注册 + 五大主 Tab + Bottom Sheets）。
+> 总基调：**暖阳轻快、克制灵动** —— 动效专注「反馈、引导、状态」三件事；全场唯一庆祝动效是兑换成功马卡龙彩带（珊瑚橙 + 樱花粉 + 晴空蓝 + 暖蜜金）。
 
 ---
 
@@ -31,11 +31,11 @@
 
 | # | 点位 | 触发 | 时长 | 缓动 | 目标属性 | 说明 |
 |---|---|---|---|---|---|---|
-| A1 | 余额数字滚动 | 页面加载 / 手动刷新 / 兑换到账 / 完成跳转账单 | 900ms（刷新 600ms；兑换到账与跳转 800ms；统计卡数字 600ms 同理） | easeOutCubic（JS `1-(1-p)^3`） | `textContent`（JS rAF 逐帧插值） | 铃钱金 `--ac-accent`；`font-variant-numeric: tabular-nums` 防抖动；终值 `toLocaleString` 格式 |
+| A1 | 余额数字滚动 | 登录进入首页 / 手动刷新 / 兑换到账 / 充值到账 | 900ms（刷新 600ms；兑换与充值到账 800ms；统计卡数字 600ms 同理） | easeOutCubic（JS `1-(1-p)^3`） | `textContent`（JS rAF 逐帧插值） | 暖蜜琥珀金 `--ac-accent`；`font-variant-numeric: tabular-nums` 防抖动；终值 `toLocaleString` 格式 |
 | A2 | 按压回弹 | `pointerdown`（进入 `:active`） | 按下 150ms；释放 150ms（仅将缓动切换为弹簧 `cubic-bezier(.34,1.56,.64,1)`，实现回弹过冲） | 按下 `--ac-ease-out`；释放弹簧 | `transform: scale(.97)` → `scale(1)` | 全部可点元素（`.press`）；触屏上替代 hover 的唯一反馈；不可与 tap-highlight 叠加 |
 | A3 | 状态灯呼吸 | 列表挂载后常驻 | 正常 2.4s / 即将到期 1.2s / 已过期 3.6s，infinite | `--ac-ease-out` | `box-shadow` 扩散（0→6-7px 同色透明环）；过期态为 `opacity` 明暗 | 周期映射语义：越紧急越快；已过期最慢且变灰；离屏/列表过滤隐藏时随节点卸载停止 |
 | A4 | 复制密钥 Toast + 按钮态 | 点击复制按钮 | Toast 入场 250ms；自动消失 1800ms 后收起；按钮脉冲 300ms；图标态瞬时 | 入场 `--ac-ease-out`（translateY -12→0 + opacity） | Toast: `transform+opacity`；按钮: `transform: scale(.92)` 脉冲 + 背景切 success-soft | 真机触发 `navigator.vibrate(10)`；无 API 环境以脉冲+Toast 视觉补偿；成功态保持 1.6s 后复原 |
-| A5 | 兑换成功（全场唯一调皮时刻） | 校验中 950ms 后进入成功态 | 徽章弹出 450ms（延迟 0）；打勾描边 350ms 延迟 180ms；彩带 950–1400ms 随机；震动 `[12,40,18]` | 弹出用弹簧（唯一第二处）；描边 `--ac-ease-out`；彩带 `--ac-ease-out` + 重力两段关键帧 | 徽章 `transform: scale(.4→1)+opacity`；描边 `stroke-dashoffset`（`pathLength=1`）；彩带 `transform+opacity`（WAAPI，30 粒，播完即 `remove()`） | 彩带容器 1.7s 后清空，一次性；颜色仅取 primary/success/warning/cream，不得引入新色相 |
+| A5 | 兑换成功（全场唯一调皮时刻） | 校验中 950ms 后进入成功态 | 徽章弹出 450ms（延迟 0）；打勾描边 350ms 延迟 180ms；彩带 950–1400ms 随机；震动 `[12,40,18]` | 弹出用弹簧（唯一第二处）；描边 `--ac-ease-out`；彩带 `--ac-ease-out` + 重力两段关键帧 | 徽章 `transform: scale(.4→1)+opacity`；描边 `stroke-dashoffset`（`pathLength=1`）；彩带 `transform+opacity`（WAAPI，32 粒，播完即 `remove()`） | 彩带容器 1.7s 后清空，一次性；颜色取珊瑚橙/樱花粉/晴空蓝/薄荷绿/暖蜜金 |
 | A6 | 骨架屏 | 数据加载中占位 | 1.6–2s infinite | ease-in-out | `opacity`（.55↔1）脉冲，`--ac-surface` 上的 `--ac-border` 色块 | 数据到达后骨架整体 250ms 淡出替换为内容（`--ac-ease-out`）；骨架块结构需与真实内容同构（高度/栅格一致），禁止通用横条。**规范预留：三份 mockup 未演示（无加载等待场景），实现阶段落地** |
 
 ### 3.2 已在轮 3-5 稿中使用的其余点位（一并登记）

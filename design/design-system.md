@@ -1,118 +1,72 @@
-# 移动端设计系统 · design-system.md（轮 2）
+# 移动端设计系统 · design-system.md（v2 暖阳轻快版）
 
-> 方向：**莫兰迪为底、动森为魂** —— 低饱和灰绿/灰杏的安静底子，配上动森式的圆润、软影、铃钱金点睛。
-> 配套实现：`design/tokens.css`（`--ac-` 前缀 CSS 变量，light/dark 双主题，可直接引用）。
-> 与现状关系：与现有 `--c-*` / `--ui-radius` 并行，改版期互不干扰；本文件为设计规范，不改 `src/`。
+> 方向：**暖杏奶油为底、粉 · 橙 · 蓝轻快交响** —— 告别第一版灰绿莫兰迪的沉闷感，用暖白奶油画布衬托珊瑚暖橙、樱花蜜粉、晴空微风蓝三支明快色相，兼具亲和温度与现代呼吸感。
+> 配套实现：`design/tokens.css`（`--ac-` 前缀 CSS 变量，light/dark 双主题 + 珊瑚橙/樱粉/晴蓝一键主色切换）与单文件全流程交互原型 `design/index.html`。
 
 ---
 
 ## 1. 设计理念
 
-- **莫兰迪为底**：所有大面积颜色（底、卡片、边框、文本）走低饱和灰绿 + 灰杏，去掉现有纯 neutral 灰的「后台感」。
-- **动森为魂**：圆润（16–20px 圆角、pill 标签）、软影（无 glow、无重投影）、友好（active 按压反馈、sheet 回弹曲线）、铃钱金强调。
-- **暗色一等公民**：暗色不是反转滤镜，是独立调校的暖灰绿炭底（#1B211D 系），主色取浅段配深字，形成「动森浅钮」质感。
-- **强调色全场唯一**：金色（铃钱金）只给关键数字（余额、待领取、中奖），出现即焦点，禁止用作装饰。
-
-### 四条硬规则
-1. 金色 `--ac-accent` 全场只用于「钱相关的关键数字」，每屏至多一处。
-2. info 一律复用主色，不引入新色相；语义色仅 success / warning / danger 三支。
-3. 触屏不做 hover 设计：交互反馈只有 active（按压 scale 0.97 + 色变深）。
-4. 间距、圆角、字号只允许取 token 值，不允许页面自造中间值。
+- **暖意奶油底**：页面画布采用暖杏奶油白（`#FFF8F3`），卡片采用纯净白（`#FFFFFF`）配暖调空气软影与海贝暖边（`#F2E4DA`），文字采用暖可可深墨（`#2C1F1A`），彻底消除后台系统的冰冷灰感与第一版的暗沉灰绿。
+- **橙 · 粉 · 蓝三色协同（轻快不杂乱）**：
+  - **珊瑚暖橙 `--ac-coral` (`#F97352`)**：主动作色（登录、充值、新建密钥、主导航激活态），热情温暖、指引明确。
+  - **樱花蜜粉 `--ac-pink` (`#F26B94`)**：礼遇与温度色（兑换码、折扣省钱徽章、邀请返利、创意模型标签）。
+  - **晴空微风蓝 `--ac-blue` (`#459BF5`)**：科技与清爽平衡色（API 密钥图标、Token/请求趋势图、客户端接入、OAuth 渠道），为暖色界面注入清透呼吸感，久看不腻。
+  - **晨曦三色柔光 `--ac-hero-grad`**：仅在核心头卡（登录品牌头、首页余额主卡、个人中心头卡）铺设 5%–8% 浓度的「暖杏 → 樱粉 → 晴蓝」微渐变，一眼呈现轻快暖意。
+- **可切换主色预设**：内置 `data-accent="coral | pink | blue"`，可在「珊瑚暖橙 / 樱花蜜粉 / 晴空微风蓝」之间一键切换主按钮与选中态风格。
+- **暖夜暗色一等公民**：暗色采用暖可可松露底（`#1D1718` / `#271F21`），配马卡龙柔光浅钮（`#FF9478` / `#FF8EB0` / `#74B9FF`），夜间同样温暖柔和。
 
 ---
 
 ## 2. 色彩系统（详见 tokens.css）
 
-### 表面（light / dark）
+### 表面（Light / Dark）
 | Token | Light | Dark | 用途 |
 |---|---|---|---|
-| `--ac-bg` | `#EEF1EC` 灰绿 | `#1B211D` 暖炭绿 | 页面底 |
-| `--ac-bg-sunken` | `#E5EAE1` | `#161B18` | 分段底/下拉刷新区 |
-| `--ac-surface` | `#FAFBF8` | `#242B26` | 卡片 |
-| `--ac-surface-raised` | `#FFFFFF` | `#2B332D` | sheet/dialog/popover |
-| `--ac-surface-warm` | `#F5EFE6` 灰杏 | `#2D2A22` 暗灰杏 | 提示条/空状态/引导 |
-| `--ac-border` / `-strong` | `#DDE2D9` / `#C7CFC2` | `#3A423B` / `#4B554C` | 描边 |
+| `--ac-bg` | `#FFF8F3` 暖杏奶油 | `#1D1718` 暖夜可可 | 页面画布底 |
+| `--ac-bg-sunken` | `#F7EDE5` 燕麦暖底 | `#151011` 深可可凹陷 | 分段控件轨道、筛选底 |
+| `--ac-surface` | `#FFFFFF` 纯净白 | `#271F21` 松露暖卡 | 常规卡片 |
+| `--ac-surface-raised` | `#FFFFFF` | `#31272A` | Bottom Sheet / Dialog / TabBar |
+| `--ac-surface-warm` | `#FFF1E6` 蜜杏暖面 | `#32241F` 暗蜜杏 | 公告卡、温馨提示 |
+| `--ac-hero-grad` | `#FFF2E7 → #FFEBF1 → #EAF4FF` | `#34231F → #33212A → #1F2835` | 余额主卡 / 登录头卡 / 个人头卡 |
+| `--ac-border` / `-strong` | `#F2E4DA` / `#E3CFC2` | `#3D3134` / `#534246` | 卡片与输入框描边 |
 
-### 文本
-| Light | Dark | 用途 |
+### 轻快彩色角色表
+| Token 族 | Light 主值 / 柔底 | Dark 主值 / 柔底 | 业务角色映射 |
+|---|---|---|---|
+| `--ac-coral` | `#F97352` / `#FFEAE3` | `#FF9478` / `#3E2620` | 默认 `--ac-primary` 主按钮、今日高亮柱、费用统计 |
+| `--ac-pink` | `#F26B94` / `#FFE8F0` | `#FF8EB0` / `#3D232C` | 兑换码、折扣返现、推广返利、Token 消耗徽标 |
+| `--ac-blue` | `#459BF5` / `#E7F3FF` | `#74B9FF` / `#1E2F42` | API 密钥、请求趋势曲线、客户端接入向导 |
+| `--ac-accent` | `#E68416` / `#FFF2D9` | `#FBB74B` / `#3C2E1B` | 暖蜜琥珀金：账户余额、到账金额 |
+| `--ac-success` | `#2EB886` / `#E3F8EF` | `#5ED6A8` / `#1E352C` | 密钥正常呼吸灯、充值入账、活跃模型 |
+| `--ac-warning` | `#F59E0B` / `#FEF3C7` | `#FBBF24` / `#3A2E1A` | 即将到期呼吸灯、额度预警 |
+| `--ac-danger` | `#EF5B5B` / `#FEE8E8` | `#F98686` / `#3D2425` | 删除密钥、异常报错、退出登录 |
+
+---
+
+## 3. 形状 / 间距 / 字号 / 触控
+
+- **圆角**：卡片 `20px`（`--ac-radius-card`）、按钮与输入框 `16px`（`--ac-radius-control`）、嵌套色块 `12px`、胶囊标签 `999px`。
+- **间距**：`4 / 8 / 12 / 16 / 24`（`--ac-space-1..5`）。
+- **字号阶**：`12` caption · `14` body · `17` body-lg · `22` title · `28` display（字重 400 / 500 / 600）。
+- **触控内建规范**：最小点击目标 `44×44px`；输入框字号强制 `16px` 防 iOS 聚焦放大；Header `52px + safe-top`；TabBar `58px + safe-bottom`。
+
+---
+
+## 4. 全流程单文件架构与后端接口映射（`design/index.html`）
+
+为方便直接从 UI 原型接入 `sub2api` 后端接口，所有页面整合在单一 `design/index.html` 中，内置 `Sub2ApiService` 接口适配层（支持一键切换 Mock 演示与真实 `/api/v1` 请求）：
+
+| 视图 / 弹层 | DOM ID | 对接后端 API (`sub2api/frontend/src/api/*`) |
 |---|---|---|
-| `#2C332E` | `#E9EDE6` | 主文本 |
-| `#5C665F` | `#B3BBB0` | 次文本（副标题、说明） |
-| `#8B948D` | `#7E887E` | 三级（时间戳、占位） |
-| `#B9C0B6` | `#59615A` | 禁用 |
-
-### 主色（延续 cyan/teal，降饱和约 50%）
-固定 50–950 色阶（`#F0F5F3 → #17211F`），语义别名按主题取段：
-- light：`--ac-primary = 600 #456B66`（白字按钮），soft 底 `#E1EDE9`
-- dark：`--ac-primary = 400 #7FA5A0`（配深字 `#14201D`，浅钮质感），soft 底 `#2B3B37`
-
-### 强调色（全场唯一）
-| 主题 | 值 | 用法 |
-|---|---|---|
-| light | `#A87E35`（hover-free，strong `#8F6A2A`） | 余额等关键数字，display 字号 |
-| dark | `#E2BC72`（strong `#EDCB87`） | 同上 |
-
-### 语义色（莫兰迪化）
-success `#5E8F71`/`#9CC7A9` · warning `#C09752`/`#D9BC85` · danger `#A9645E`/`#DCA6A0`（light/dark），各配 `-soft` 浅底。品牌支付色（Stripe/支付宝/微信）仅作渠道小徽标，不作大面积底色。
-
----
-
-## 3. 形状 / 间距 / 字号
-
-- **圆角**：卡片 20（`--ac-radius-card`）、按钮与输入 16（`--ac-radius-control`）、卡内嵌套 12、标签 pill。Bottom Sheet 顶部 20。
-- **间距**：4 / 8 / 12 / 16 / 24（`--ac-space-1..5`）。页面左右留白 16，卡片内边距 16，卡片间距 12，区块间距 24。
-- **字号阶**（配 400/500/600 三档字重，移动用 600 代替 700）：
-  - 12 caption（标签、时间戳）
-  - 14 body（正文、表格替代行副文案）
-  - 17 body-lg（列表主文案、输入）
-  - 22 title（页面标题、卡片标题）
-  - 28 display（统计数字、余额）
-
----
-
-## 4. 触控与人体工学（内建 token，替代补丁）
-
-- 最小可点目标 **44×44**（`--ac-touch-target`），紧凑控件视觉高 36 但点击区补足 44。
-- 控件高标准高 44（`--ac-control-h`），输入框字号 16px（`--ac-input-font`）防 iOS 聚焦缩放。
-- TabBar 高 56 + safe-bottom；Header 高 52 + safe-top；数据行最小高 64（`--ac-list-row-h`）。
-
----
-
-## 5. 核心移动组件规范
-
-1. **底部 TabBar（5 项）**：首页 / 密钥 / 用量 / 账单 / 我的。选中态：primary-soft 圆角 pill + 主色图标文字；未选中用 tertiary。`z-40`，浮于内容上，背景 `surface-raised` + 软影。
-2. **移动 Header**：左标题（22/title）+ 右主题切换与头像（各 44 目标）。不放余额、不放文档/广场等入口（收进「我的」列表）。
-3. **ListCard 数据行**（表格移动替身）：`[40px 图标位 | 主文案 17 + 副文案 14 | 右侧值 + chevron]`，最小高 64，分割线用 `--ac-border`，整行可点。桌面 ≥768 仍用表格，同一数据两种呈现。
-4. **Bottom Sheet 体系**：标准档（高度 70dvh、drag handle 36×4 圆角 pill、顶部圆角 20）用于筛选/快捷操作；**全屏档（95dvh + 步进头）用于多步表单**（如创建 Key）；危险确认用居中 dialog。Sheet 背景 `surface-raised`，上滑用 `--ac-ease-sheet`。
-5. **统计卡**：移动端固定 `grid-cols-2`、高约 88（数值 display + 标签 caption），单屏可见 4 张；余额数字金色。
-6. **Toast**：顶部居中、`max-width = 视口 - 32`、圆角 16，杜绝现有 `min-w-320px` 小屏溢出。
-
----
-
-## 6. 对 analysis.md 十项问题的解法映射
-
-| # | 现状问题 | 设计系统解法 |
-|---|---|---|
-| M1 | 桌面优先、无底部导航 | 底部 TabBar 5 项信息架构（§5.1），高频入口 1 步直达；抽屉仅保留低频功能 |
-| M2 | 顶栏功能阉割 | Header 规范化只留标题+主题+头像（§5.2）；余额走「账单 BalanceHero + 首页统计卡」金色展示 |
-| M3 | 表格靠横滚 | ListCard 数据行规范（§5.3），移动卡片化 / 桌面表格双呈现 |
-| M4 | 触控靠 CSS 补丁 | 44px / 16px 输入内建为 token（§4），从源头消除 customer-mobile.css 式覆盖 |
-| M5 | modal 小屏局促 | Bottom Sheet 三档体系（§5.4），多步表单进全屏 sheet |
-| M6 | 单列长滚动、密度低 | 统计卡固定 2 列 + 图表高度 token（`--ac-chart-h 200`，可折叠 120） |
-| M7 | 支付动线散 | 支付专线：单 sheet 分步（金额→渠道 grid→QR 全屏→结果），禁 popup 链；品牌色只做徽标 |
-| M8 | 导航层级深 | IA 收敛进 5 Tab + 「我的」二级列表；ChannelStatus 只保留 V3 入口 |
-| M9 | 断点不统一 | 唯一移动断点 **768px**；token 本身无响应式差异，差异全部落在组件双层实现 |
-| M10 | 桌面细节泄漏 | 无 hover 设计（active 按压反馈）、无 glow、blur 仅浮层 8px、Toast 居中宽度受控（§5.6） |
-
----
-
-## 7. 动效 / 阴影 / 层级
-
-- 动效：150ms（微反馈）/ 250ms（转场），`cubic-bezier(0.2,0,0,1)`；sheet 专用 `cubic-bezier(0.32,0.72,0,1)`；尊重 `prefers-reduced-motion`。
-- 阴影：仅 4 档软影（card / card-hover / sheet / overlay），无 glow、无渐变投影。
-- 层级：header 30 < tabbar 40 < sheet 50 < dialog 60 < toast 70。
-
-## 8. 落地说明
-
-- `tokens.css` 可直接 `<link>`/`@import` 引入原型或后续实现；变量命名 `--ac-*`，与现有体系零冲突。
-- 后续视觉稿（HTML 原型）一律引用本 token 文件，禁止硬编码色值。
+| 登录页（邮箱密码 + 微信扫码登录） | `#view-login` | `POST /api/v1/auth/login`、`POST /api/v1/auth/oauth/wechat/start` |
+| 注册页（昵称 + 邮箱验证码 + 密码） | `#view-register` | `POST /api/v1/auth/send-verify-code`、`POST /api/v1/auth/register` |
+| 找回密码弹层 | `#sheet-forgot` | `POST /api/v1/auth/forgot-password` |
+| 首页（余额 / 今日用量 / 趋势 / 公告） | `#tab-home` | `GET /api/v1/user/profile`、`GET /api/v1/usage/dashboard/stats`、`GET /api/v1/announcements` |
+| 密钥页（搜索 / 筛选 / 左滑 / 复制 / 测连通） | `#tab-keys` | `GET /api/v1/keys`、`PUT /api/v1/keys/:id`、`DELETE /api/v1/keys/:id` |
+| 密钥模型连通性测试 Sheet | `#sheet-key-test` | `POST /v1/chat/completions`（OpenAI 协议）、`POST /v1/messages`（Anthropic 协议） |
+| 新建 / 编辑密钥 Sheet | `#sheet-key-form` | `POST /api/v1/keys`、`PUT /api/v1/keys/:id`、`GET /api/v1/groups/available` |
+| 用量页（趋势 / 模型占比 / 调用日志） | `#tab-usage` | `GET /api/v1/usage/dashboard/snapshot-v2`、`GET /api/v1/usage` |
+| 账单与兑换页（流水 / 三态兑换 / 套餐） | `#tab-billing` | `POST /api/v1/redeem`、`GET /api/v1/redeem/history`、`GET /api/v1/payment/orders/my` |
+| 快捷充值 Sheet | `#sheet-recharge` | `GET /api/v1/payment/checkout-info`、`POST /api/v1/payment/orders` |
+| 我的页（资料 / 主题 / 接入 / 余额预警 / 联调） | `#tab-profile` | `PUT /api/v1/user`、`PUT /api/v1/user/password` |
