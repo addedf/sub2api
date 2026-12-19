@@ -5,6 +5,8 @@ import { authAPI } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 import { useToast } from '@/composables/useToast'
+import { GOOGLE_FLOW_KEY, googleAuthorizationURL, mobileDestination, newGoogleFlow } from '@/utils/googleOAuth'
+import GoogleMark from '@/components/GoogleMark.vue'
 import { getErrorMessage } from '@/utils/error'
 import ForgotPasswordSheet from '@/components/ForgotPasswordSheet.vue'
 import TwoFactorSheet from '@/components/TwoFactorSheet.vue'
@@ -21,6 +23,7 @@ const showPwd = ref(false)
 const agreed = ref(true)
 const submitting = ref(false)
 const wechatLoading = ref(false)
+const googleLoading = ref(false)
 
 const showForgot = ref(false)
 const show2FA = ref(false)
@@ -28,8 +31,27 @@ const tempToken = ref('')
 const maskedEmail = ref('')
 
 function targetRedirect(): string {
-  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/home'
-  return redirect.startsWith('/') && !redirect.startsWith('/login') ? redirect : '/home'
+  return mobileDestination(route.query.redirect)
+}
+
+async function handleGoogleOAuth(): Promise<void> {
+  if (!agreed.value) {
+    showWarning('请先阅读并勾选同意服务条款与隐私政策')
+    return
+  }
+  googleLoading.value = true
+  try {
+    const flow = newGoogleFlow(targetRedirect())
+    const url = await authAPI.startGoogleOAuth(flow.redirect)
+    const allowLocal = import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(location.hostname)
+    const destination = googleAuthorizationURL(url, allowLocal)
+    sessionStorage.setItem(GOOGLE_FLOW_KEY, JSON.stringify(flow))
+    location.assign(destination)
+  } catch {
+    sessionStorage.removeItem(GOOGLE_FLOW_KEY)
+    googleLoading.value = false
+    showError('无法启动 Google 登录，请稍后重试或使用邮箱登录')
+  }
 }
 
 async function handleLogin(): Promise<void> {
@@ -78,7 +100,7 @@ async function handleWeChatOAuth(): Promise<void> {
 }
 
 onMounted(() => {
-  void authStore.loadPublicSettings()
+  void authStore.loadPublicSettings(true)
   if (sessionStorage.getItem('auth_expired') === '1') {
     sessionStorage.removeItem('auth_expired')
     showWarning('登录状态已过期，请重新登录')
@@ -186,7 +208,7 @@ onMounted(() => {
         <span>保持登录，并同意《服务条款》与《隐私政策》</span>
       </label>
 
-      <button type="submit" class="btn btn-primary w-full press" :disabled="submitting">
+      <button type="submit" class="btn btn-primary w-full press" :disabled="submitting || googleLoading || wechatLoading">
         <span v-if="submitting" class="spinner" />
         <span>{{ submitting ? '正在登录…' : '登录进入工作台' }}</span>
         <svg v-if="!submitting" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -199,9 +221,21 @@ onMounted(() => {
     <div class="divider">或通过第三方账号快捷登录</div>
 
     <button
+      v-if="authStore.publicSettings?.google_oauth_enabled"
+      type="button"
+      class="google-btn press"
+      :disabled="googleLoading || wechatLoading || submitting"
+      @click="handleGoogleOAuth"
+    >
+      <span v-if="googleLoading" class="spinner" />
+      <GoogleMark v-else width="20" height="20" />
+      {{ googleLoading ? '正在跳转 Google…' : '使用 Google 登录' }}
+    </button>
+
+    <button
       type="button"
       class="wechat-btn press"
-      :disabled="wechatLoading"
+      :disabled="wechatLoading || googleLoading || submitting"
       @click="handleWeChatOAuth"
     >
       <span v-if="wechatLoading" class="spinner" />
@@ -290,6 +324,7 @@ onMounted(() => {
   height: 16px;
 }
 
+.google-btn,
 .wechat-btn {
   height: 46px;
   width: 100%;
@@ -303,6 +338,12 @@ onMounted(() => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
+}
+
+.google-btn {
+  border: 1px solid var(--ac-border-strong);
+  background: var(--ac-surface);
+  color: var(--ac-text);
 }
 
 .auth-footer {

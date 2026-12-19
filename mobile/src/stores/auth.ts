@@ -4,6 +4,7 @@ import { authAPI, userAPI } from '@/api'
 import type {
   LoginRequest,
   LoginResponse,
+  OAuthTokens,
   PublicSettings,
   RegisterRequest,
   TotpLogin2FARequest,
@@ -82,6 +83,12 @@ export const useAuthStore = defineStore('auth', () => {
     return res.user
   }
 
+  async function loginWithGoogle(tokens: OAuthTokens): Promise<void> {
+    const profile = await authAPI.verifyOAuthSession(tokens)
+    token.value = tokens.access_token
+    setUser(profile)
+  }
+
   async function fetchProfile(): Promise<User | null> {
     if (!token.value) return null
     loadingProfile.value = true
@@ -128,6 +135,7 @@ export const useAuthStore = defineStore('auth', () => {
     loadPublicSettings,
     login,
     login2FA,
+    loginWithGoogle,
     register,
     fetchProfile,
     updateProfile,

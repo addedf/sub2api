@@ -41,11 +41,13 @@
 
 | 用例编号 | 操作步骤 | 预期结果（Pass 判定） |
 |---|---|---|
-| **M1-1** | **登录页精简边界强校验**：检查 `/login` 页面全部 DOM 文案与按钮 | **必须不存在**以下元素：`欢迎回到 Sub2API` 渐变品牌头卡、`Passkey` / `通行密钥` 按钮、`LinuxDo`、`GitHub`、`Google` 按钮；**必须存在**：邮箱输入框 `#login-email`、密码输入框 `#login-pwd`、主登录按钮、`微信扫码登录` 按钮、`立即免费注册` 入口 |
+| **M1-1** | **登录页精简边界强校验**：检查 `/login` 页面全部 DOM 文案与按钮 | **必须不存在**以下元素：`欢迎回到 Sub2API` 渐变品牌头卡、`Passkey` / `通行密钥` 按钮、`LinuxDo`、`GitHub` 按钮。`google_oauth_enabled` 为真时显示「使用 Google 登录」，否则隐藏。**必须存在**：邮箱输入框 `#login-email`、密码输入框 `#login-pwd`、主登录按钮、`微信扫码登录` 按钮、`立即免费注册` 入口 |
 | **M1-2** | 密码显隐与空值拦截：输入错误密码 `WrongPass123` + 邮箱 `admin@sub2api.local`，点击眼睛图标切换明文/密文后提交 | 眼睛图标可切换 `input[type=text/password]`；请求 `POST /api/v1/auth/login` 返回 401/400；顶部居中弹出暖色错误 Toast（包含「邮箱或密码不正确」中文提示），页面停留在 `/login` |
 | **M1-3** | **注册页精简边界 + 开关联动校验**：点击「立即免费注册」进入 `/register` | **必须不存在**：顶部 `创建 Sub2API 账号` 渐变头卡、`邀请码` 输入框；网络发起 `GET /api/v1/settings/public`。<br>• 若 `registration_enabled === false`：页面顶部显示暖色「当前站点已关闭自助注册」提示卡片，提交按钮禁用且**不会**发出 403 请求。<br>• 若 `registration_enabled === true` 且 `email_verify_enabled === false`：不显示 `#reg-code` 验证码输入框，可直接用昵称+邮箱+8位密码注册。<br>• 若两者均为 `true`：显示 `#reg-code` 与「获取验证码」按钮（点击后进入 60s 倒计时） |
 | **M1-4** | **找回密码弹层**：返回 `/login`，点击「忘记密码？」 | 底部上滑弹出 `ForgotPasswordSheet`（含 `#forgot-email`）；点击遮罩或关闭按钮平滑收起 |
 | **M1-5** | **正常登录闭环**：在 `/login` 输入 `#login-email` = `admin@sub2api.local`，`#login-pwd` = `Admin123456!`，点击「登录进入工作台」 | `POST /api/v1/auth/login` 返回 `200` 且 `code === 0`；`localStorage.getItem('auth_token')` 非空；弹出绿色成功 Toast；路由跳转至 `/home` |
+| **M1-G** | 从未登录的 `/keys` 点击「使用 Google 登录」。先取消授权，再分别验证新账号注册、已有账号再次登录和 Web 登录 | 取消后可返回登录。新账号仅在注册开放时设置独立密码，按需填写邀请码。已有账号在关闭注册后仍可进入原页面。回调不在地址栏留存令牌，手机与 Web 各自返回发起端。未启用 Google 时只测入口隐藏 |
+
 
 ---
 

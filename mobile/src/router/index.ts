@@ -1,7 +1,16 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { authAPI } from '@/api'
+import { captureGoogleCallback, GOOGLE_CALLBACK } from '@/utils/googleOAuth'
+
+captureGoogleCallback()
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: GOOGLE_CALLBACK,
+    name: 'google-callback',
+    component: () => import('@/views/GoogleCallbackView.vue'),
+    meta: { guestOnly: true, title: 'Google 登录' },
+  },
   {
     path: '/login',
     name: 'login',

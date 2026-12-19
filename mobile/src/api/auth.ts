@@ -7,6 +7,8 @@ import type {
   LoginRequest,
   LoginResponse,
   OAuthLoginStartResponse,
+  GoogleRegistration,
+  OAuthTokens,
   PublicSettings,
   RegisterRequest,
   SendVerifyCodeRequest,
@@ -82,6 +84,37 @@ export async function getPublicSettings(): Promise<PublicSettings> {
   return data
 }
 
+export async function startGoogleOAuth(redirect: string): Promise<string> {
+  const { data } = await apiClient.post<OAuthLoginStartResponse>(
+    '/auth/oauth/google/start', {}, { params: { redirect } }
+  )
+  return data.authorize_url
+}
+
+export async function exchangeGoogleRegistration(): Promise<GoogleRegistration> {
+  const { data } = await apiClient.post<GoogleRegistration>('/auth/oauth/pending/exchange', {})
+  return data
+}
+
+export async function completeGoogleRegistration(password: string, invitationCode?: string) {
+  const { data } = await apiClient.post<OAuthTokens>('/auth/oauth/google/complete-registration', {
+    password,
+    invitation_code: invitationCode,
+  })
+  return data
+}
+
+export async function verifyOAuthSession(tokens: OAuthTokens): Promise<User> {
+  if (!tokens.access_token?.trim() || getStoredToken()) throw new Error('登录状态已改变，请重试')
+  const { data } = await apiClient.get<User>('/user/profile', {
+    headers: { Authorization: 'Bearer ' + tokens.access_token },
+  })
+  if (!data?.id || getStoredToken()) throw new Error('无法确认当前登录账号')
+  clearStoredAuth()
+  persistAuthResponse({ ...tokens, user: data })
+  return data
+}
+
 export function resolveWeChatOAuthMode(): 'open' | 'mp' {
   if (typeof navigator === 'undefined') return 'open'
   return /MicroMessenger/i.test(navigator.userAgent) ? 'mp' : 'open'
@@ -133,6 +166,10 @@ export const authAPI = {
   register,
   forgotPassword,
   getPublicSettings,
+  startGoogleOAuth,
+  exchangeGoogleRegistration,
+  completeGoogleRegistration,
+  verifyOAuthSession,
   buildWeChatOAuthStartURL,
   startWeChatOAuth,
   logout,

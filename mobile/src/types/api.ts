@@ -106,12 +106,24 @@ export interface PublicSettings {
   password_reset_enabled?: boolean
   payment_enabled?: boolean
   payment_balance_disabled?: boolean
+  google_oauth_enabled?: boolean
   wechat_oauth_enabled?: boolean
   wechat_oauth_open_enabled?: boolean
   wechat_oauth_mp_enabled?: boolean
   wechat_oauth_mobile_enabled?: boolean
   balance_low_notify_enabled?: boolean
   balance_low_notify_threshold?: number
+}
+
+export type OAuthTokens = Omit<AuthResponse, 'user'>
+
+export interface GoogleRegistration {
+  provider: string
+  redirect: string
+  error: string
+  invitation_required?: boolean
+  resolved_email?: string
+  email?: string
 }
 
 export interface OAuthLoginStartResponse {

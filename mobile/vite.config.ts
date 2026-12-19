@@ -26,6 +26,26 @@ export default defineConfig({
       '/api': {
         target: apiTarget,
         changeOrigin: true,
+        configure(proxy) {
+          // Local Web and H5 share a single Google redirect URI. Route only
+          // the server's mobile flow back to this origin, before loading a SPA.
+          proxy.on('proxyRes', (res, req) => {
+            if (req.url?.split('?')[0] !== '/api/v1/auth/oauth/google/callback') return
+            if (!/^localhost:\d+$/.test(req.headers.host || '')) return
+            const target = new URL(apiTarget)
+            if (!['localhost', '127.0.0.1'].includes(target.hostname)) return
+            const callback = '/auth/oauth/callback'
+            const webOrigin = 'http://localhost:' + target.port
+            const location = res.headers.location
+            if (!location || location.split('#')[0] !== webOrigin + callback) return
+            const cookie = req.headers.cookie?.match(/(?:^|;\s*)email_oauth_redirect=([\w-]+)(?:;|$)/)
+            if (!cookie) return
+            const redirect = Buffer.from(cookie[1], 'base64url').toString()
+            if (redirect.startsWith(callback + '?flow=')) {
+              res.headers.location = location.slice(webOrigin.length)
+            }
+          })
+        },
       },
       '/v1': {
         target: apiTarget,

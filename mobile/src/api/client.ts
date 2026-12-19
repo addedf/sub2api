@@ -95,6 +95,7 @@ apiClient.interceptors.response.use(
         const refreshToken = localStorage.getItem('refresh_token')
         const isAuthEndpoint =
           url.includes('/auth/login') ||
+          url.startsWith('/auth/oauth/') ||
           url.includes('/auth/register') ||
           url.includes('/auth/refresh')
 

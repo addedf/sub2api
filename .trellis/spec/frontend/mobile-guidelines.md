@@ -47,7 +47,7 @@
 
 ## 4. Product Scope Guardrails
 
-- **Login (`/login`)**: Email + Password + Forgot Password sheet + **WeChat OAuth ONLY**. Do NOT add top gradient hero card, Passkey, LinuxDo, GitHub, or Google buttons.
+- **Login (`/login`)**: Email, password, Forgot Password sheet, WeChat and Google OAuth. Only show Google when public settings enable it. Keep the top gradient hero card, Passkey, LinuxDo and GitHub off the page.
 - **Register (`/register`)**: Username + Email + 6-digit Email Verification Code (60s countdown) + Password. Do NOT add top gradient hero card or invite/referral code input.
 - **Keys (`/keys`)**: Search, status filter chips, left-swipe actions (`测连通 / 编辑 / 停用·启用 / 删除`), copy with checkmark pulse + toast, create/edit Bottom Sheet, and **Model Connectivity Test Sheet** supporting OpenAI (`/v1/chat/completions`) and Anthropic (`/v1/messages`) with latency badge feedback written back onto the key card.
 - **Profile (`/profile`)**: User card, theme preset & dark mode switcher, Connect Hub one-click config copy, balance alert toggle, change password sheet, logout. Do NOT add affiliate/referral/invite rebate cards.
@@ -65,3 +65,13 @@
 - Unwraps `{ code: 0, message, data }` envelope; non-zero `code` rejects with structured error and triggers user-friendly Chinese toast.
 - On `401`, refreshes via `POST /api/v1/auth/refresh` (with in-flight deduplication); on refresh failure clears auth tokens and redirects to `/login`.
 - Gateway connectivity probes (`src/api/gateway.ts`) call `POST /v1/chat/completions` (`Authorization: Bearer <api_key>`) and `POST /v1/messages` (`x-api-key: <api_key>`, `anthropic-version: 2023-06-01`) directly.
+
+
+## Google sign-in and API key checks
+
+- **Scope** — Mobile Google login shares the existing backend with Web. Its setting is independent of registration, mail verification and WeChat.
+- **Endpoints** — Use `POST /api/v1/auth/oauth/google/start?redirect=...` and handle `/auth/oauth/callback`. First login exchanges the browser cookie via `POST /api/v1/auth/oauth/pending/exchange` and submits the independent password via `POST /api/v1/auth/oauth/google/complete-registration`.
+- **Contract** — Store the destination in the originating tab. Send only a callback path with a random flow ID as the redirect. Check the echo for both pending and returning users, remove the URL fragment before routing, and confirm the user profile before persisting tokens. The OAuth client secret lives on the server.
+- **Validation** — Require an unexpired matching flow, a trusted authorization URL and an internal destination. Clear failed flows and present a retry action. Require the invitation code only when requested by the server. If registration is closed, existing accounts may still sign in.
+- **Examples** — A login from `/keys` returns to `/keys`. An unsolicited callback, a foreign redirect or a stale pending session must never replace an existing login.
+- **Regression checks** — Run `node --test test/*.test.mjs` from `mobile/`. Check hidden and enabled Google entry, cancellation, first registration and repeat login at 390 × 844. When Web shares the backend, verify that both callback URLs resolve to the originating UI. See `mobile/README.md` for localhost routing.
