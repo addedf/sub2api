@@ -1,0 +1,245 @@
+/* ============================================================
+ * sub2api 移动端改版设计 Token · v2 暖阳轻快版
+ * 方向：暖奶油底 × 珊瑚橙 · 樱花粉 · 晴空蓝 轻快三原色
+ * 前缀 --ac-，与桌面端体系并行互不干扰
+ * 支持：Light / Dark 双主题 + data-accent="coral|pink|blue" 主色预设切换
+ * ============================================================ */
+
+:root {
+  /* ---------- 表面：暖奶油底 + 纯净白卡 + 晨曦三色柔光 ---------- */
+  --ac-bg: #FFF8F3;
+  --ac-bg-sunken: #F7EDE5;
+  --ac-surface: #FFFFFF;
+  --ac-surface-raised: #FFFFFF;
+  --ac-surface-warm: #FFF1E6;
+  --ac-hero-grad: linear-gradient(135deg, #FFF2E7 0%, #FFEBF1 52%, #EAF4FF 100%);
+  --ac-border: #F2E4DA;
+  --ac-border-strong: #E3CFC2;
+
+  /* ---------- 文本：暖可可墨色 ---------- */
+  --ac-text: #2C1F1A;
+  --ac-text-secondary: #6F5A50;
+  --ac-text-tertiary: #A28C81;
+  --ac-text-disabled: #CEBEB5;
+  --ac-text-inverse: #FFFDFB;
+
+  /* ---------- 三支轻快主题色：珊瑚橙 · 樱花粉 · 晴空蓝 ---------- */
+  --ac-coral: #F97352;
+  --ac-coral-hover: #EE6240;
+  --ac-coral-active: #E05432;
+  --ac-coral-soft: #FFEAE3;
+  --ac-coral-text: #C84727;
+
+  --ac-pink: #F26B94;
+  --ac-pink-hover: #E55883;
+  --ac-pink-active: #D64873;
+  --ac-pink-soft: #FFE8F0;
+  --ac-pink-text: #C03E67;
+
+  --ac-blue: #459BF5;
+  --ac-blue-hover: #3189E6;
+  --ac-blue-active: #2278D4;
+  --ac-blue-soft: #E7F3FF;
+  --ac-blue-text: #1F6EC4;
+
+  /* ---------- 主色别名（默认映射珊瑚暖橙） ---------- */
+  --ac-primary-50: #FFF5F2;
+  --ac-primary-100: #FFEAE3;
+  --ac-primary-200: #FFD1C2;
+  --ac-primary-300: #FFB099;
+  --ac-primary-400: #FC8F73;
+  --ac-primary-500: #F97352;
+  --ac-primary-600: #EE6240;
+  --ac-primary-700: #C84727;
+  --ac-primary: var(--ac-coral);
+  --ac-primary-hover: var(--ac-coral-hover);
+  --ac-primary-active: var(--ac-coral-active);
+  --ac-on-primary: #FFFFFF;
+  --ac-primary-soft: var(--ac-coral-soft);
+  --ac-primary-soft-text: var(--ac-coral-text);
+
+  /* ---------- 金额强调色：暖蜜琥珀金 ---------- */
+  --ac-accent: #E68416;
+  --ac-accent-strong: #C66B06;
+  --ac-accent-soft: #FFF2D9;
+  --ac-on-accent: #FFFBF5;
+
+  /* ---------- 语义色 ---------- */
+  --ac-success: #2EB886;
+  --ac-success-text: #1A875F;
+  --ac-success-soft: #E3F8EF;
+  --ac-warning: #F59E0B;
+  --ac-warning-text: #B45309;
+  --ac-warning-soft: #FEF3C7;
+  --ac-danger: #EF5B5B;
+  --ac-danger-text: #C53535;
+  --ac-danger-soft: #FEE8E8;
+  --ac-info: var(--ac-blue);
+  --ac-info-soft: var(--ac-blue-soft);
+
+  /* ---------- 圆角 ---------- */
+  --ac-radius-card: 20px;
+  --ac-radius-control: 16px;
+  --ac-radius-inner: 12px;
+  --ac-radius-pill: 999px;
+
+  /* ---------- 间距 ---------- */
+  --ac-space-1: 4px;
+  --ac-space-2: 8px;
+  --ac-space-3: 12px;
+  --ac-space-4: 16px;
+  --ac-space-5: 24px;
+
+  /* ---------- 字号阶 ---------- */
+  --ac-font-sans: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --ac-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ac-font-caption: 12px;
+  --ac-leading-caption: 1.4;
+  --ac-font-body: 14px;
+  --ac-leading-body: 1.5;
+  --ac-font-body-lg: 17px;
+  --ac-leading-body-lg: 1.5;
+  --ac-font-title: 22px;
+  --ac-leading-title: 1.3;
+  --ac-font-display: 28px;
+  --ac-leading-display: 1.2;
+  --ac-weight-regular: 400;
+  --ac-weight-medium: 500;
+  --ac-weight-bold: 600;
+
+  /* ---------- 触控与人体工学 ---------- */
+  --ac-touch-target: 44px;
+  --ac-control-h: 44px;
+  --ac-control-h-sm: 36px;
+  --ac-input-font: 16px;
+  --ac-tabbar-h: 58px;
+  --ac-header-h: 54px;
+  --ac-list-row-h: 64px;
+
+  /* ---------- 阴影 ---------- */
+  --ac-shadow-card: 0 4px 16px rgba(168, 108, 78, 0.06);
+  --ac-shadow-card-hover: 0 10px 28px rgba(168, 108, 78, 0.11);
+  --ac-shadow-primary: 0 6px 18px color-mix(in srgb, var(--ac-primary) 28%, transparent);
+  --ac-shadow-sheet: 0 -8px 32px rgba(92, 54, 36, 0.12);
+  --ac-shadow-overlay: 0 16px 44px rgba(68, 38, 24, 0.18);
+
+  /* ---------- 动效 ---------- */
+  --ac-dur-fast: 150ms;
+  --ac-dur-base: 250ms;
+  --ac-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ac-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ac-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ac-press-scale: 0.97;
+
+  /* ---------- 层级 ---------- */
+  --ac-z-header: 30;
+  --ac-z-tabbar: 40;
+  --ac-z-sheet: 50;
+  --ac-z-dialog: 60;
+  --ac-z-toast: 90;
+
+  /* ---------- 安全区 ---------- */
+  --ac-safe-top: env(safe-area-inset-top, 0px);
+  --ac-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* ---------- 图表 ---------- */
+  --ac-chart-h: 200px;
+  --ac-chart-h-collapsed: 120px;
+}
+
+/* ---------- 主色预设：樱花蜜粉 ---------- */
+[data-accent="pink"] {
+  --ac-primary: var(--ac-pink);
+  --ac-primary-hover: var(--ac-pink-hover);
+  --ac-primary-active: var(--ac-pink-active);
+  --ac-primary-soft: var(--ac-pink-soft);
+  --ac-primary-soft-text: var(--ac-pink-text);
+  --ac-primary-200: #FFC8DA;
+  --ac-primary-300: #FFA3C0;
+}
+
+/* ---------- 主色预设：晴空暖蓝 ---------- */
+[data-accent="blue"] {
+  --ac-primary: var(--ac-blue);
+  --ac-primary-hover: var(--ac-blue-hover);
+  --ac-primary-active: var(--ac-blue-active);
+  --ac-primary-soft: var(--ac-blue-soft);
+  --ac-primary-soft-text: var(--ac-blue-text);
+  --ac-primary-200: #BFE0FF;
+  --ac-primary-300: #8FC7FF;
+}
+
+/* ---------- 暗色主题：暖夜可可底 + 马卡龙柔光 ---------- */
+.dark {
+  --ac-bg: #1D1718;
+  --ac-bg-sunken: #151011;
+  --ac-surface: #271F21;
+  --ac-surface-raised: #31272A;
+  --ac-surface-warm: #32241F;
+  --ac-hero-grad: linear-gradient(135deg, #34231F 0%, #33212A 52%, #1F2835 100%);
+  --ac-border: #3D3134;
+  --ac-border-strong: #534246;
+
+  --ac-text: #FBF2EE;
+  --ac-text-secondary: #C9B5AC;
+  --ac-text-tertiary: #927E76;
+  --ac-text-disabled: #61504B;
+  --ac-text-inverse: #231A1B;
+
+  --ac-coral: #FF9478;
+  --ac-coral-hover: #FFA38A;
+  --ac-coral-active: #FFB19C;
+  --ac-coral-soft: #3E2620;
+  --ac-coral-text: #FFB6A1;
+
+  --ac-pink: #FF8EB0;
+  --ac-pink-hover: #FF9EBC;
+  --ac-pink-active: #FFADC7;
+  --ac-pink-soft: #3D232C;
+  --ac-pink-text: #FFB3CA;
+
+  --ac-blue: #74B9FF;
+  --ac-blue-hover: #89C4FF;
+  --ac-blue-active: #9ECEFF;
+  --ac-blue-soft: #1E2F42;
+  --ac-blue-text: #A6D3FF;
+
+  --ac-primary-200: #4A3029;
+  --ac-primary-300: #70453A;
+  --ac-on-primary: #26100A;
+
+  --ac-accent: #FBB74B;
+  --ac-accent-strong: #FCC973;
+  --ac-accent-soft: #3C2E1B;
+  --ac-on-accent: #261B0A;
+
+  --ac-success: #5ED6A8;
+  --ac-success-text: #7BE2BA;
+  --ac-success-soft: #1E352C;
+  --ac-warning: #FBBF24;
+  --ac-warning-text: #FCD34D;
+  --ac-warning-soft: #3A2E1A;
+  --ac-danger: #F98686;
+  --ac-danger-text: #FCA5A5;
+  --ac-danger-soft: #3D2425;
+  --ac-info: var(--ac-blue);
+  --ac-info-soft: var(--ac-blue-soft);
+
+  --ac-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --ac-shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.40);
+  --ac-shadow-primary: 0 6px 18px rgba(0, 0, 0, 0.32);
+  --ac-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.48);
+  --ac-shadow-overlay: 0 16px 44px rgba(0, 0, 0, 0.55);
+}
+
+.dark[data-accent="pink"] {
+  --ac-on-primary: #2A0E18;
+  --ac-primary-200: #492835;
+  --ac-primary-300: #6E3A4E;
+}
+
+.dark[data-accent="blue"] {
+  --ac-on-primary: #0B1E33;
+  --ac-primary-200: #23384F;
+  --ac-primary-300: #325378;
+}

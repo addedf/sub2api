@@ -1,0 +1,633 @@
+/* ============================================================
+ * Sub2API Mobile Base & Component Styles (Warm Sunrise v2)
+ * Implements motion.md + design-system.md faithfully
+ * ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  width: 100%;
+  background: var(--ac-bg);
+  color: var(--ac-text);
+  font-family: var(--ac-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+body {
+  transition:
+    background-color var(--ac-dur-base) var(--ac-ease-out),
+    color var(--ac-dur-base) var(--ac-ease-out);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* ---------- Mobile App Frame (centered nicely on desktop, full-bleed on mobile) ---------- */
+.app-root {
+  min-height: 100dvh;
+  height: 100dvh;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--ac-bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (min-width: 520px) {
+  body {
+    background:
+      radial-gradient(circle at 18% 15%, color-mix(in srgb, var(--ac-coral-soft) 70%, transparent) 0%, transparent 45%),
+      radial-gradient(circle at 82% 20%, color-mix(in srgb, var(--ac-pink-soft) 70%, transparent) 0%, transparent 42%),
+      radial-gradient(circle at 55% 88%, color-mix(in srgb, var(--ac-blue-soft) 70%, transparent) 0%, transparent 48%),
+      var(--ac-bg-sunken);
+  }
+  .app-root {
+    box-shadow: 0 24px 64px rgba(92, 50, 32, 0.14);
+    border-left: 1px solid var(--ac-border);
+    border-right: 1px solid var(--ac-border);
+  }
+  .dark .app-root {
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* ---------- Tactile Press Rebound (A2: scale 0.97, 150ms press / spring release) ---------- */
+.press {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform var(--ac-dur-fast) var(--ac-ease-out),
+    background-color var(--ac-dur-base) var(--ac-ease-out),
+    color var(--ac-dur-base) var(--ac-ease-out),
+    border-color var(--ac-dur-base) var(--ac-ease-out);
+}
+
+.press:active {
+  transform: scale(var(--ac-press-scale));
+}
+
+.press:not(:active) {
+  transition-timing-function: var(--ac-ease-spring), var(--ac-ease-out), var(--ac-ease-out), var(--ac-ease-out);
+}
+
+/* ---------- View Reveal (B1: 250ms ease-out) ---------- */
+.reveal {
+  animation: acRise var(--ac-dur-base) var(--ac-ease-out) both;
+}
+
+@keyframes acRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes acSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Surface & Cards ---------- */
+.card {
+  background: var(--ac-surface);
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-card);
+  box-shadow: var(--ac-shadow-card);
+  padding: var(--ac-space-4);
+  transition:
+    background-color var(--ac-dur-base) var(--ac-ease-out),
+    border-color var(--ac-dur-base) var(--ac-ease-out);
+}
+
+.hero-surface {
+  background: var(--ac-hero-grad);
+  border: 1px solid var(--ac-border);
+  border-radius: 22px;
+  box-shadow: var(--ac-shadow-card);
+  position: relative;
+  overflow: hidden;
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-4);
+}
+
+.page-stack > * {
+  flex-shrink: 0;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  height: var(--ac-control-h);
+  min-width: var(--ac-touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: var(--ac-radius-control);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 18px;
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: var(--ac-primary);
+  color: var(--ac-on-primary);
+  box-shadow: var(--ac-shadow-primary);
+}
+
+.btn-ghost {
+  background: var(--ac-primary-soft);
+  color: var(--ac-primary-soft-text);
+}
+
+.btn-soft-blue {
+  background: var(--ac-blue-soft);
+  color: var(--ac-blue-text);
+}
+
+.btn-soft-pink {
+  background: var(--ac-pink-soft);
+  color: var(--ac-pink-text);
+}
+
+.btn-danger {
+  background: var(--ac-danger-soft);
+  color: var(--ac-danger-text);
+}
+
+.btn-outline {
+  background: var(--ac-surface);
+  color: var(--ac-text);
+  border: 1px solid var(--ac-border-strong);
+}
+
+.btn-sm {
+  height: var(--ac-control-h-sm);
+  min-width: 36px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.w-full {
+  width: 100%;
+}
+
+/* ---------- Form Fields (16px font prevents iOS zoom) ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ac-text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.input-box {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ac-surface);
+  border: 1.5px solid var(--ac-border);
+  border-radius: var(--ac-radius-control);
+  padding: 0 14px;
+  color: var(--ac-text-tertiary);
+  transition: border-color var(--ac-dur-fast) var(--ac-ease-out), background-color var(--ac-dur-base) var(--ac-ease-out);
+}
+
+.input-box:focus-within {
+  border-color: var(--ac-primary);
+  background: var(--ac-surface-raised);
+}
+
+.input-box input,
+.input-box select {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: var(--ac-input-font);
+  color: var(--ac-text);
+  min-width: 0;
+}
+
+.input-box input::placeholder {
+  color: var(--ac-text-disabled);
+}
+
+/* ---------- Color Icon Tiles & Pills ---------- */
+.tile {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+}
+
+.tile-coral {
+  background: var(--ac-coral-soft);
+  color: var(--ac-coral-text);
+}
+.tile-pink {
+  background: var(--ac-pink-soft);
+  color: var(--ac-pink-text);
+}
+.tile-blue {
+  background: var(--ac-blue-soft);
+  color: var(--ac-blue-text);
+}
+.tile-mint {
+  background: var(--ac-success-soft);
+  color: var(--ac-success-text);
+}
+.tile-amber {
+  background: var(--ac-accent-soft);
+  color: var(--ac-accent);
+}
+.tile-danger {
+  background: var(--ac-danger-soft);
+  color: var(--ac-danger-text);
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--ac-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-coral {
+  background: var(--ac-coral-soft);
+  color: var(--ac-coral-text);
+}
+.badge-pink {
+  background: var(--ac-pink-soft);
+  color: var(--ac-pink-text);
+}
+.badge-blue {
+  background: var(--ac-blue-soft);
+  color: var(--ac-blue-text);
+}
+.badge-mint {
+  background: var(--ac-success-soft);
+  color: var(--ac-success-text);
+}
+.badge-amber {
+  background: var(--ac-warning-soft);
+  color: var(--ac-warning-text);
+}
+.badge-danger {
+  background: var(--ac-danger-soft);
+  color: var(--ac-danger-text);
+}
+
+/* ---------- Segmented Control & Filter Chips ---------- */
+.seg {
+  display: flex;
+  gap: 4px;
+  background: var(--ac-bg-sunken);
+  border-radius: var(--ac-radius-control);
+  padding: 4px;
+}
+
+.seg button {
+  flex: 1;
+  min-height: 36px;
+  border: none;
+  border-radius: var(--ac-radius-inner);
+  background: transparent;
+  color: var(--ac-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 8px;
+}
+
+.seg button.active {
+  background: var(--ac-surface-raised);
+  color: var(--ac-primary);
+  box-shadow: var(--ac-shadow-card);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--ac-radius-pill);
+  border: 1px solid transparent;
+  background: var(--ac-bg-sunken);
+  color: var(--ac-text-secondary);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.chip.active {
+  background: var(--ac-primary-soft);
+  color: var(--ac-primary-soft-text);
+  border-color: color-mix(in srgb, var(--ac-primary) 22%, transparent);
+  font-weight: 600;
+}
+
+/* ---------- Section Headings & Icon Buttons ---------- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.section-head h2 {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.section-link {
+  font-size: 13px;
+  color: var(--ac-primary);
+  background: none;
+  border: none;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 2px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ac-text-secondary);
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ac-radius-pill);
+  background: linear-gradient(135deg, #F97352, #F26B94);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(249, 115, 82, 0.25);
+  overflow: hidden;
+}
+
+/* ---------- List Cards ---------- */
+.menu-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.menu-row {
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 15px;
+  border: none;
+  border-bottom: 1px solid var(--ac-border);
+  background: transparent;
+  color: var(--ac-text);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-row:last-child {
+  border-bottom: none;
+}
+
+.menu-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-main .t {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.menu-main .d {
+  font-size: 12px;
+  color: var(--ac-text-tertiary);
+  margin-top: 2px;
+}
+
+.tx {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 62px;
+  border-bottom: 1px solid var(--ac-border);
+}
+
+.tx:last-child {
+  border-bottom: none;
+}
+
+/* ---------- Status Lamp (A3: ok 2.4s / warn 1.2s / dead 3.6s) ---------- */
+.lamp {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--ac-radius-pill);
+  flex: none;
+  display: inline-block;
+}
+
+.lamp-ok {
+  background: var(--ac-success);
+  animation: acBreathOk 2.4s var(--ac-ease-out) infinite;
+}
+
+.lamp-warn {
+  background: var(--ac-warning);
+  animation: acBreathWarn 1.2s var(--ac-ease-out) infinite;
+}
+
+.lamp-dead {
+  background: var(--ac-text-disabled);
+  animation: acBreathDead 3.6s ease-in-out infinite;
+}
+
+.lamp-static {
+  animation: none !important;
+}
+
+@keyframes acBreathOk {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac-success) 42%, transparent);
+  }
+  55% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+@keyframes acBreathWarn {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac-warning) 55%, transparent);
+  }
+  55% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@keyframes acBreathDead {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Spinner (B5: preserved under reduced-motion as status indicator) ---------- */
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--ac-radius-pill);
+  border: 2.2px solid currentColor;
+  border-top-color: transparent;
+  animation: acSpin 0.7s linear infinite;
+  display: inline-block;
+  flex: none;
+}
+
+/* ---------- Skeleton Pulse (A6: 1.8s opacity pulse) ---------- */
+.skeleton-shimmer {
+  background: var(--ac-border);
+  border-radius: 10px;
+  animation: acSkeletonPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes acSkeletonPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Progress Track & Tabular Numbers ---------- */
+.progress-track {
+  height: 8px;
+  border-radius: var(--ac-radius-pill);
+  background: var(--ac-bg-sunken);
+  overflow: hidden;
+  display: flex;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--ac-font-mono);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ac-text-tertiary);
+  font-size: 12px;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ac-border);
+}
+
+/* ---------- Reduced Motion Compliance (§4 of motion.md) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation-duration: 1ms !important;
+  }
+  .lamp,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  .press,
+  body,
+  .card {
+    transition-duration: 1ms !important;
+  }
+}
