@@ -46,16 +46,23 @@ const todaySaved = computed(() => {
   return Math.max(0, Number((s.today_cost || 0) - (s.today_actual_cost || 0)))
 })
 
+const hasTrendData = computed(() => usageStore.trend7d.length > 0)
+
 const sparkDays = computed(() => {
   const raw = usageStore.trend7d
   const weekLabels = ['日', '一', '二', '三', '四', '五', '六']
   if (!raw.length) {
-    return Array.from({ length: 7 }, (_, i) => ({
-      label: i === 6 ? '今天' : '—',
-      requests: 0,
-      actual_cost: 0,
-      heightPct: 14,
-    }))
+    const today = new Date()
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(today)
+      d.setDate(today.getDate() - (6 - i))
+      return {
+        label: i === 6 ? '今天' : weekLabels[d.getDay()],
+        requests: 0,
+        actual_cost: 0,
+        heightPct: 14,
+      }
+    })
   }
   const slice = raw.slice(-7)
   const maxReq = Math.max(1, ...slice.map((d) => d.requests || 0))
@@ -101,8 +108,11 @@ async function onRefreshBalance(): Promise<void> {
   window.setTimeout(() => {
     balanceSpinning.value = false
   }, 620)
-  await authStore.fetchProfile().catch(() => {})
-  showSuccess('余额与配额已刷新')
+  await Promise.allSettled([
+    authStore.fetchProfile(),
+    usageStore.fetchHomeDashboard(),
+  ])
+  showSuccess('余额与用量数据已刷新')
 }
 
 function openAnnouncement(): void {
@@ -280,8 +290,13 @@ onMounted(() => {
         <div class="spark-head">
           <span class="spark-title">近 7 日调用趋势</span>
           <span class="badge-pill badge-blue">
-            {{ selectedSpark.label === '今天' ? '今天' : `周${selectedSpark.label}` }} ·
-            {{ selectedSpark.requests.toLocaleString() }} 次 · ${{ formatMoney(selectedSpark.actual_cost) }}
+            <template v-if="!hasTrendData && selectedSpark.requests === 0">
+              {{ selectedSpark.label === '今天' ? '今天' : `周${selectedSpark.label}` }} · 暂无调用记录
+            </template>
+            <template v-else>
+              {{ selectedSpark.label === '今天' ? '今天' : `周${selectedSpark.label}` }} ·
+              {{ selectedSpark.requests.toLocaleString() }} 次 · ${{ formatMoney(selectedSpark.actual_cost) }}
+            </template>
           </span>
         </div>
         <div class="spark">

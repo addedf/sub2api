@@ -37,10 +37,11 @@ const confettiRef = ref<HTMLElement | null>(null)
 /* Inline top-up */
 const INLINE_AMOUNTS = [20, 100, 300]
 const inlineAmount = ref(100)
-const customAmount = ref('')
+const customAmount = ref<string | number>('')
 const selectedPayMethod = ref('')
 const creatingOrder = ref(false)
 const lastOrder = ref<CreateOrderResult | null>(null)
+const checkoutReady = ref(false)
 
 function parseSeg(raw: unknown): BillingSeg {
   if (raw === 'redeem' || raw === 'topup') return raw
@@ -225,24 +226,29 @@ function resetRedeem(goBilling = false): void {
 /* Online recharge */
 const availableMethods = computed(() => {
   const methods = billingStore.checkoutInfo?.methods || {}
-  const list = Object.entries(methods)
+  return Object.entries(methods)
     .filter(([, m]) => m.available)
     .map(([key, m]) => ({
       key,
       label: m.display_name || key,
     }))
-  return list.length
-    ? list
-    : [
-        { key: 'alipay', label: '支付宝' },
-        { key: 'wxpay', label: '微信支付' },
-        { key: 'stripe', label: 'Stripe' },
-      ]
 })
 
+const paymentUnavailable = computed(() => {
+  if (authStore.publicSettings?.payment_enabled === false) return true
+  if (billingStore.checkoutInfo?.balance_disabled === true) return true
+  if (checkoutReady.value && availableMethods.value.length === 0) return true
+  return false
+})
+
+const customAmountText = computed(() => String(customAmount.value ?? '').trim())
+const hasCustomAmount = computed(() => customAmountText.value.length > 0)
+
 const effectiveAmount = computed(() => {
-  const custom = Number(customAmount.value)
-  if (customAmount.value.trim() && Number.isFinite(custom) && custom > 0) return custom
+  if (hasCustomAmount.value) {
+    const custom = Number(customAmountText.value)
+    if (Number.isFinite(custom) && custom > 0) return custom
+  }
   return inlineAmount.value
 })
 
@@ -257,11 +263,15 @@ function bonusForAmount(amt: number): number {
 }
 
 async function handleInlinePay(): Promise<void> {
-  if (billingStore.checkoutInfo?.balance_disabled) {
-    showError('当前站点已关闭在线充值')
+  if (paymentUnavailable.value) {
+    showError('当前站点暂未开启在线充值，请使用兑换码充值')
     return
   }
-  const paymentType = selectedPayMethod.value || availableMethods.value[0]?.key || 'alipay'
+  const paymentType = selectedPayMethod.value || availableMethods.value[0]?.key
+  if (!paymentType) {
+    showError('当前暂无可用的支付渠道')
+    return
+  }
   creatingOrder.value = true
   try {
     const res = await billingStore.createPaymentOrder({
@@ -301,9 +311,11 @@ async function onPullRefresh(): Promise<void> {
 
 onMounted(async () => {
   await Promise.allSettled([
+    authStore.loadPublicSettings(),
     billingStore.fetchBillingOverview(billingStore.range),
     billingStore.fetchCheckoutInfo(),
   ])
+  checkoutReady.value = true
   if (!selectedPayMethod.value && availableMethods.value.length) {
     selectedPayMethod.value = availableMethods.value[0].key
   }
@@ -551,8 +563,11 @@ onMounted(async () => {
       <!-- 子视图 4C：在线充值 -->
       <div v-else class="page-stack">
         <div class="card topup-card">
-          <div v-if="billingStore.checkoutInfo?.balance_disabled" class="empty-inline">
-            当前站点已关闭余额在线充值，请使用「兑换码」充值。
+          <div v-if="paymentUnavailable" class="empty-inline" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+            <span>当前站点暂未开启在线充值（暂无可用支付渠道），请使用「兑换码」充值。</span>
+            <button type="button" class="btn btn-soft-pink btn-sm press" @click="setSeg('redeem')">
+              前往兑换码充值
+            </button>
           </div>
 
           <template v-else>
@@ -563,7 +578,7 @@ onMounted(async () => {
                 :key="amt"
                 type="button"
                 class="amt-item press"
-                :class="{ active: !customAmount.trim() && inlineAmount === amt }"
+                :class="{ active: !hasCustomAmount && inlineAmount === amt }"
                 @click="inlineAmount = amt; customAmount = ''"
               >
                 <span v-if="bonusForAmount(amt) > 0" class="amt-tag">赠 ${{ bonusForAmount(amt) }}</span>

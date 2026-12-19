@@ -170,7 +170,7 @@ function statusMeta(st: KeyVisualStatus): { label: string; color: string } {
 }
 
 onMounted(() => {
-  void keysStore.fetchKeys().catch((err) => {
+  void keysStore.fetchKeys(true).catch((err) => {
     showError(getErrorMessage(err, '加载密钥失败'))
   })
 })
