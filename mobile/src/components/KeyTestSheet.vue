@@ -25,6 +25,12 @@ const PRESET_MODELS = [
   { id: 'deepseek-r1', label: 'deepseek-r1' },
 ]
 
+// Match the Go catalog and default protocol rules in backend/internal/service/opencode_go.go.
+const GO_MODELS = {
+  openai: ['glm-5.3', 'glm-5.3-flash', 'deepseek-v4-flash', 'deepseek-v4-pro', 'kimi-k3'],
+  anthropic: ['minimax-m3', 'minimax-m2.7', 'qwen3.8-max', 'qwen3.8-flash'],
+}
+
 const keysStore = useKeysStore()
 const { showToast, showWarning } = useToast()
 
@@ -35,20 +41,37 @@ const customModel = ref('')
 const prompt = ref('Reply PONG only.')
 const running = ref(false)
 const results = ref<KeyPingResult[]>([])
+let activeTest: AbortController | undefined
 
 const activeKey = computed(() =>
   keysStore.items.find((k) => k.id === Number(selectedKeyId.value))
 )
-
-const allPresetSelected = computed(() =>
-  PRESET_MODELS.every((m) => selectedModels.value.includes(m.id))
+const platform = computed(() => {
+  const key = activeKey.value
+  return key?.group?.platform || keysStore.groups.find((g) => g.id === key?.group_id)?.platform
+})
+const isOpenCodeGo = computed(() => platform.value === 'opencode_go')
+const presetModels = computed(() =>
+  isOpenCodeGo.value ? GO_MODELS[protocol.value].map((id) => ({ id, label: id })) : PRESET_MODELS
 )
 
-function smartPickModel(keyId: number): void {
-  const item = keysStore.items.find((k) => k.id === keyId)
+const allPresetSelected = computed(() =>
+  presetModels.value.every((m) => selectedModels.value.includes(m.id))
+)
+const queuedModels = computed(() =>
+  [...new Set([...selectedModels.value, customModel.value.trim()].filter(Boolean))]
+)
+
+function smartPickModel(): void {
+  const item = activeKey.value
   if (!item) return
-  const hint = `${item.group?.name || ''} ${item.group?.platform || ''} ${item.name}`.toLowerCase()
-  if (hint.includes('codex') || hint.includes('openai') || hint.includes('gpt')) {
+  customModel.value = ''
+  results.value = []
+  const hint = `${item.group?.name || ''} ${platform.value || ''} ${item.name}`.toLowerCase()
+  if (isOpenCodeGo.value) {
+    protocol.value = 'openai'
+    selectedModels.value = [GO_MODELS.openai[0]]
+  } else if (hint.includes('codex') || hint.includes('openai') || hint.includes('gpt')) {
     selectedModels.value = ['gpt-5-codex']
     protocol.value = 'openai'
   } else if (hint.includes('gemini')) {
@@ -59,13 +82,16 @@ function smartPickModel(keyId: number): void {
     protocol.value = 'anthropic'
   } else {
     selectedModels.value = ['claude-sonnet-4-20250514']
+    protocol.value = 'openai'
   }
 }
 
 watch(
   () => props.show,
-  (open) => {
+  (open, _, onCleanup) => {
     if (!open) return
+    // Do not send more requests or show stale results after closing the sheet.
+    onCleanup(() => activeTest?.abort())
     results.value = []
     if (props.preselectKeyId && keysStore.items.some((k) => k.id === props.preselectKeyId)) {
       selectedKeyId.value = props.preselectKeyId
@@ -74,16 +100,15 @@ watch(
     } else {
       selectedKeyId.value = ''
     }
-    if (selectedKeyId.value !== '') {
-      smartPickModel(Number(selectedKeyId.value))
-    }
+    smartPickModel()
   }
 )
 
-function onKeyChange(): void {
-  if (selectedKeyId.value !== '') {
-    smartPickModel(Number(selectedKeyId.value))
-  }
+function selectProtocol(next: GatewayProtocol): void {
+  if (protocol.value === next) return
+  protocol.value = next
+  results.value = []
+  if (isOpenCodeGo.value) selectedModels.value = [GO_MODELS[next][0]]
 }
 
 function toggleModel(modelId: string): void {
@@ -99,22 +124,19 @@ function toggleSelectAll(): void {
   if (allPresetSelected.value) {
     selectedModels.value = []
   } else {
-    selectedModels.value = PRESET_MODELS.map((m) => m.id)
+    selectedModels.value = presetModels.value.map((m) => m.id)
   }
 }
 
 async function runTests(): Promise<void> {
+  if (running.value) return
   const keyItem = activeKey.value
   if (!keyItem) {
     showWarning('请先选择一把 API 密钥')
     return
   }
 
-  const queue = [...selectedModels.value]
-  const custom = customModel.value.trim()
-  if (custom && !queue.includes(custom)) {
-    queue.push(custom)
-  }
+  const queue = queuedModels.value
   if (!queue.length) {
     showWarning('请至少选择一个或输入一个要测试的模型')
     return
@@ -126,20 +148,31 @@ async function runTests(): Promise<void> {
 
   let passCount = 0
   const promptText = prompt.value.trim() || 'Reply PONG only.'
+  const testProtocol = protocol.value
+  const testPlatform = platform.value
+  const controller = new AbortController()
+  activeTest = controller
 
-  for (const model of queue) {
-    const res = await gatewayAPI.testModelConnectivity({
-      apiKey: keyItem.key,
-      model,
-      protocol: protocol.value,
-      prompt: promptText,
-    })
-    if (res.ok) passCount++
-    results.value.push(res)
-    keysStore.recordPingResult(keyItem.id, res)
+  try {
+    for (const model of queue) {
+      const res = await gatewayAPI.testModelConnectivity({
+        apiKey: keyItem.key,
+        model,
+        protocol: testProtocol,
+        platform: testPlatform,
+        prompt: promptText,
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      if (res.ok) passCount++
+      results.value.push(res)
+      keysStore.recordPingResult(keyItem.id, res)
+    }
+  } finally {
+    activeTest = undefined
+    running.value = false
   }
 
-  running.value = false
   showToast(
     `测试完成：${passCount}/${queue.length} 个模型连通正常`,
     passCount === queue.length ? 'success' : 'warning'
@@ -152,7 +185,7 @@ async function runTests(): Promise<void> {
     <div class="field">
       <label for="kt-key-select">当前测试密钥</label>
       <div class="input-box" style="height: 42px">
-        <select id="kt-key-select" v-model="selectedKeyId" @change="onKeyChange">
+        <select id="kt-key-select" v-model="selectedKeyId" :disabled="running" @change="smartPickModel">
           <option v-if="!keysStore.items.length" value="">暂无可用密钥</option>
           <option v-for="k in keysStore.items" :key="k.id" :value="k.id">
             {{ k.name }}{{ k.group?.name ? ` · ${k.group.name}` : '' }}{{ k.status !== 'active' ? ' (非活跃)' : '' }}
@@ -168,7 +201,8 @@ async function runTests(): Promise<void> {
           type="button"
           class="press"
           :class="{ active: protocol === 'openai' }"
-          @click="protocol = 'openai'"
+          :disabled="running"
+          @click="selectProtocol('openai')"
         >
           OpenAI (/v1/chat/completions)
         </button>
@@ -176,7 +210,8 @@ async function runTests(): Promise<void> {
           type="button"
           class="press"
           :class="{ active: protocol === 'anthropic' }"
-          @click="protocol = 'anthropic'"
+          :disabled="running"
+          @click="selectProtocol('anthropic')"
         >
           Anthropic (/v1/messages)
         </button>
@@ -186,17 +221,18 @@ async function runTests(): Promise<void> {
     <div class="field">
       <label>
         <span>选择测试模型（可多选批量测）</span>
-        <button type="button" class="section-link press small-link" @click="toggleSelectAll">
+        <button type="button" class="section-link press small-link" :disabled="running" @click="toggleSelectAll">
           {{ allPresetSelected ? '取消全选' : '全选常用' }}
         </button>
       </label>
       <div class="model-chips">
         <button
-          v-for="m in PRESET_MODELS"
+          v-for="m in presetModels"
           :key="m.id"
           type="button"
           class="chip press"
           :class="{ active: selectedModels.includes(m.id) }"
+          :disabled="running"
           @click="toggleModel(m.id)"
         >
           {{ m.label }}
@@ -212,7 +248,8 @@ async function runTests(): Promise<void> {
             id="kt-custom"
             v-model="customModel"
             type="text"
-            placeholder="如 o3-mini"
+            :disabled="running"
+            :placeholder="isOpenCodeGo ? '填写模型 ID' : '如 o3-mini'"
             class="mono"
           />
         </div>
@@ -220,7 +257,7 @@ async function runTests(): Promise<void> {
       <div class="field">
         <label for="kt-prompt">测试指令</label>
         <div class="input-box compact-input">
-          <input id="kt-prompt" v-model="prompt" type="text" />
+          <input id="kt-prompt" v-model="prompt" type="text" :disabled="running" />
         </div>
       </div>
     </div>
@@ -235,7 +272,7 @@ async function runTests(): Promise<void> {
       <span>
         {{
           running
-            ? `正在测试连通性 (${results.length}/${selectedModels.length + (customModel.trim() ? 1 : 0)})…`
+            ? `正在测试连通性 (${results.length}/${queuedModels.length})…`
             : results.length
               ? '⚡ 重新发送测试请求'
               : '⚡ 发送测试请求'
@@ -284,7 +321,7 @@ async function runTests(): Promise<void> {
 
 .two-col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 

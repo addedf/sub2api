@@ -1,12 +1,14 @@
 import { buildGatewayUrl } from './url'
 import type { KeyPingResult } from '@/types/api'
+import { parseGatewayReply, type GatewayProtocol } from '@/utils/gatewayReply'
 
-export type GatewayProtocol = 'openai' | 'anthropic'
+export type { GatewayProtocol }
 
 export interface TestConnectivityOptions {
   apiKey: string
   model: string
   protocol: GatewayProtocol
+  platform?: string
   prompt?: string
   signal?: AbortSignal
 }
@@ -33,22 +35,17 @@ export async function testModelConnectivity(
     'Content-Type': 'application/json',
   }
 
-  let body: Record<string, unknown>
   if (protocol === 'anthropic') {
     headers['x-api-key'] = apiKey
     headers['anthropic-version'] = '2023-06-01'
-    body = {
-      model,
-      max_tokens: 32,
-      messages: [{ role: 'user', content: prompt }],
-    }
   } else {
     headers['Authorization'] = `Bearer ${apiKey}`
-    body = {
-      model,
-      max_tokens: 32,
-      messages: [{ role: 'user', content: prompt }],
-    }
+  }
+  const body = {
+    model,
+    // Go reasoning models count thinking toward the same limit as the visible answer.
+    max_tokens: options.platform === 'opencode_go' ? 512 : 32,
+    messages: [{ role: 'user', content: prompt }],
   }
 
   const startedAt = performance.now()
@@ -59,48 +56,12 @@ export async function testModelConnectivity(
       body: JSON.stringify(body),
       signal,
     })
-    const ms = Math.max(1, Math.round(performance.now() - startedAt))
     const rawText = await res.text()
-    let data: Record<string, any> = {}
-    try {
-      data = rawText ? (JSON.parse(rawText) as Record<string, any>) : {}
-    } catch {
-      data = { message: rawText.slice(0, 140) }
-    }
-
-    if (!res.ok) {
-      const errMsg =
-        data?.error?.message ||
-        data?.message ||
-        (typeof data?.error === 'string' ? data.error : '') ||
-        `HTTP ${res.status}`
-      return {
-        ok: false,
-        status: res.status,
-        ms,
-        model,
-        reply: String(errMsg).slice(0, 160),
-        testedAt: Date.now(),
-      }
-    }
-
-    const reply =
-      protocol === 'anthropic'
-        ? data?.content?.[0]?.text || '200 OK'
-        : data?.choices?.[0]?.message?.content || '200 OK'
-
-    const usage = data?.usage
-    const tokens = usage
-      ? usage.total_tokens ?? (Number(usage.input_tokens || 0) + Number(usage.output_tokens || 0))
-      : '—'
-
     return {
-      ok: true,
+      ...parseGatewayReply(protocol, res.status, rawText),
       status: res.status,
-      ms,
+      ms: Math.max(1, Math.round(performance.now() - startedAt)),
       model,
-      tokens,
-      reply: String(reply).trim().slice(0, 120) || '200 OK',
       testedAt: Date.now(),
     }
   } catch (err) {
