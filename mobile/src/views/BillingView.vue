@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useBillingStore, type BillingRange } from '@/stores/billing'
 import { useThemeStore } from '@/stores/theme'
+import { useRecharge } from '@/composables/useRecharge'
+import { rechargeAmount } from '@/utils/recharge'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/utils/error'
 import { formatDateTime, formatMoney } from '@/utils/format'
@@ -38,10 +40,12 @@ const confettiRef = ref<HTMLElement | null>(null)
 const INLINE_AMOUNTS = [20, 100, 300]
 const inlineAmount = ref(100)
 const customAmount = ref<string | number>('')
-const selectedPayMethod = ref('')
+const amountInput = ref<HTMLInputElement | null>(null)
+const badAmountInput = ref(false)
 const creatingOrder = ref(false)
 const lastOrder = ref<CreateOrderResult | null>(null)
-const checkoutReady = ref(false)
+const { checkoutReady, availableMethods, selectedMethod, checkoutNotice, loadCheckout } =
+  useRecharge()
 
 function parseSeg(raw: unknown): BillingSeg {
   if (raw === 'redeem' || raw === 'topup') return raw
@@ -55,12 +59,16 @@ watch(
   }
 )
 
+watch(activeSeg, (seg) => {
+  if (seg === 'topup') {
+    badAmountInput.value = false
+    void loadCheckout()
+  }
+})
+
 function setSeg(seg: BillingSeg): void {
   activeSeg.value = seg
   void router.replace({ path: '/billing', query: { seg } })
-  if (seg === 'topup') {
-    void billingStore.fetchCheckoutInfo()
-  }
 }
 
 /* Balance & spend trend SVG curve (re-colors dynamically with accent / dark theme) */
@@ -224,33 +232,22 @@ function resetRedeem(goBilling = false): void {
 }
 
 /* Online recharge */
-const availableMethods = computed(() => {
-  const methods = billingStore.checkoutInfo?.methods || {}
-  return Object.entries(methods)
-    .filter(([, m]) => m.available)
-    .map(([key, m]) => ({
-      key,
-      label: m.display_name || key,
-    }))
-})
+const hasCustomAmount = computed(() => badAmountInput.value || String(customAmount.value).trim() !== '')
+const effectiveAmount = computed(() =>
+  rechargeAmount(inlineAmount.value, customAmount.value, badAmountInput.value)
+)
 
-const paymentUnavailable = computed(() => {
-  if (authStore.publicSettings?.payment_enabled === false) return true
-  if (billingStore.checkoutInfo?.balance_disabled === true) return true
-  if (checkoutReady.value && availableMethods.value.length === 0) return true
-  return false
-})
+function onAmountInput(): void {
+  badAmountInput.value = amountInput.value?.validity.badInput ?? false
+}
 
-const customAmountText = computed(() => String(customAmount.value ?? '').trim())
-const hasCustomAmount = computed(() => customAmountText.value.length > 0)
-
-const effectiveAmount = computed(() => {
-  if (hasCustomAmount.value) {
-    const custom = Number(customAmountText.value)
-    if (Number.isFinite(custom) && custom > 0) return custom
-  }
-  return inlineAmount.value
-})
+function selectAmount(amount: number): void {
+  inlineAmount.value = amount
+  // An incomplete number such as '-' has an empty model but remains visible in the input.
+  if (amountInput.value && badAmountInput.value) amountInput.value.value = ''
+  customAmount.value = ''
+  badAmountInput.value = false
+}
 
 function bonusForAmount(amt: number): number {
   const tiers = billingStore.checkoutInfo?.recharge_bonus_tiers
@@ -263,11 +260,12 @@ function bonusForAmount(amt: number): number {
 }
 
 async function handleInlinePay(): Promise<void> {
-  if (paymentUnavailable.value) {
-    showError('当前站点暂未开启在线充值，请使用兑换码充值')
+  if (!checkoutReady.value || checkoutNotice.value) return
+  if (effectiveAmount.value === null) {
+    showError('请输入正整数金额')
     return
   }
-  const paymentType = selectedPayMethod.value || availableMethods.value[0]?.key
+  const paymentType = selectedMethod.value
   if (!paymentType) {
     showError('当前暂无可用的支付渠道')
     return
@@ -303,7 +301,7 @@ async function onPullRefresh(): Promise<void> {
   await Promise.allSettled([
     authStore.fetchProfile(),
     billingStore.fetchBillingOverview(billingStore.range),
-    billingStore.fetchCheckoutInfo(true),
+    loadCheckout(),
   ])
   refreshing.value = false
   showSuccess('账单与兑换记录已更新')
@@ -311,14 +309,9 @@ async function onPullRefresh(): Promise<void> {
 
 onMounted(async () => {
   await Promise.allSettled([
-    authStore.loadPublicSettings(),
     billingStore.fetchBillingOverview(billingStore.range),
-    billingStore.fetchCheckoutInfo(),
+    loadCheckout(),
   ])
-  checkoutReady.value = true
-  if (!selectedPayMethod.value && availableMethods.value.length) {
-    selectedPayMethod.value = availableMethods.value[0].key
-  }
 })
 </script>
 
@@ -563,8 +556,9 @@ onMounted(async () => {
       <!-- 子视图 4C：在线充值 -->
       <div v-else class="page-stack">
         <div class="card topup-card">
-          <div v-if="paymentUnavailable" class="empty-inline" style="display:flex;flex-direction:column;align-items:center;gap:10px">
-            <span>当前站点暂未开启在线充值（暂无可用支付渠道），请使用「兑换码」充值。</span>
+          <SkeletonBlock v-if="!checkoutReady" height="96px" />
+          <div v-else-if="checkoutNotice" class="empty-inline" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+            <span>{{ checkoutNotice }}</span>
             <button type="button" class="btn btn-soft-pink btn-sm press" @click="setSeg('redeem')">
               前往兑换码充值
             </button>
@@ -579,7 +573,7 @@ onMounted(async () => {
                 type="button"
                 class="amt-item press"
                 :class="{ active: !hasCustomAmount && inlineAmount === amt }"
-                @click="inlineAmount = amt; customAmount = ''"
+                @click="selectAmount(amt)"
               >
                 <span v-if="bonusForAmount(amt) > 0" class="amt-tag">赠 ${{ bonusForAmount(amt) }}</span>
                 <div class="amt-val tabular-nums">¥{{ amt }}</div>
@@ -592,11 +586,13 @@ onMounted(async () => {
               <div class="input-box">
                 <input
                   id="custom-amt"
+                  ref="amountInput"
                   v-model="customAmount"
+                  @input="onAmountInput"
                   type="number"
                   min="1"
                   step="1"
-                  placeholder="输入任意充值金额"
+                  placeholder="请输入正整数金额"
                 />
               </div>
             </div>
@@ -608,8 +604,8 @@ onMounted(async () => {
                 :key="m.key"
                 type="button"
                 class="chip press"
-                :class="{ active: selectedPayMethod === m.key }"
-                @click="selectedPayMethod = m.key"
+                :class="{ active: selectedMethod === m.key }"
+                @click="selectedMethod = m.key"
               >
                 {{ m.label }}
               </button>
@@ -618,11 +614,12 @@ onMounted(async () => {
             <button
               type="button"
               class="btn btn-primary w-full press"
-              :disabled="creatingOrder"
+              :disabled="creatingOrder || effectiveAmount === null"
               @click="handleInlinePay"
             >
               <span v-if="creatingOrder" class="spinner" />
-              <span>
+              <span v-if="effectiveAmount === null">请输入正整数金额</span>
+              <span v-else>
                 {{
                   creatingOrder
                     ? '正在生成订单…'

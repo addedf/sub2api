@@ -55,7 +55,8 @@ export const useBillingStore = defineStore('billing', () => {
       checkoutInfo.value = await paymentAPI.getCheckoutInfo()
       return checkoutInfo.value
     } catch {
-      return checkoutInfo.value
+      if (force) checkoutInfo.value = null
+      return null
     }
   }
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomSheet from './BottomSheet.vue'
-import { useAuthStore } from '@/stores/auth'
+import SkeletonBlock from './SkeletonBlock.vue'
+import { useRecharge } from '@/composables/useRecharge'
 import { useBillingStore } from '@/stores/billing'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/utils/error'
@@ -19,46 +20,15 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const authStore = useAuthStore()
 const billingStore = useBillingStore()
 const { showSuccess, showError } = useToast()
 
 const PRESET_AMOUNTS = [50, 100, 200]
 const selectedAmount = ref(100)
-const selectedMethod = ref('')
 const submitting = ref(false)
-const checkoutReady = ref(false)
+const { checkoutReady, availableMethods, selectedMethod, checkoutNotice, loadCheckout } =
+  useRecharge()
 const createdOrder = ref<CreateOrderResult | null>(null)
-
-const availableMethods = computed(() => {
-  const methods = billingStore.checkoutInfo?.methods || {}
-  return Object.entries(methods)
-    .filter(([, m]) => m.available)
-    .map(([key, m]) => ({
-      key,
-      label: m.display_name || methodLabel(key),
-    }))
-})
-
-const paymentUnavailable = computed(() => {
-  if (authStore.publicSettings?.payment_enabled === false) return true
-  if (billingStore.checkoutInfo?.balance_disabled === true) return true
-  if (checkoutReady.value && availableMethods.value.length === 0) return true
-  return false
-})
-
-function methodLabel(key: string): string {
-  const map: Record<string, string> = {
-    alipay: '支付宝',
-    alipay_direct: '支付宝',
-    wxpay: '微信支付',
-    wxpay_direct: '微信支付',
-    stripe: 'Stripe',
-    easypay: '易支付',
-    bepusdt: 'USDT',
-  }
-  return map[key] || key
-}
 
 function bonusForAmount(amt: number): number {
   const tiers = billingStore.checkoutInfo?.recharge_bonus_tiers
@@ -75,15 +45,7 @@ watch(
   async (open) => {
     if (!open) return
     createdOrder.value = null
-    checkoutReady.value = false
-    await Promise.allSettled([
-      authStore.loadPublicSettings(),
-      billingStore.fetchCheckoutInfo(),
-    ])
-    checkoutReady.value = true
-    if (!selectedMethod.value && availableMethods.value.length) {
-      selectedMethod.value = availableMethods.value[0].key
-    }
+    await loadCheckout()
   }
 )
 
@@ -93,11 +55,8 @@ function goRedeem(): void {
 }
 
 async function handleOrder(): Promise<void> {
-  if (paymentUnavailable.value) {
-    showError('当前站点暂未开启在线充值，请使用兑换码充值')
-    return
-  }
-  const paymentType = selectedMethod.value || availableMethods.value[0]?.key
+  if (!checkoutReady.value || checkoutNotice.value) return
+  const paymentType = selectedMethod.value
   if (!paymentType) {
     showError('当前暂无可用的支付渠道')
     return
@@ -128,8 +87,9 @@ async function handleOrder(): Promise<void> {
 
 <template>
   <BottomSheet :show="show" title="快捷充值余额" @update:show="emit('update:show', $event)">
-    <div v-if="paymentUnavailable" class="disabled-box">
-      <p>当前站点暂未开启在线充值（暂无可用支付渠道），请使用兑换码充值。</p>
+    <SkeletonBlock v-if="!checkoutReady" height="96px" />
+    <div v-else-if="checkoutNotice" class="disabled-box">
+      <p>{{ checkoutNotice }}</p>
       <button type="button" class="btn btn-soft-pink btn-sm press" style="margin-top: 10px" @click="goRedeem">
         前往兑换码充值
       </button>
