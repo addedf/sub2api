@@ -40,8 +40,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function loadPublicSettings(): Promise<PublicSettings | null> {
-    if (publicSettings.value) return publicSettings.value
+  async function loadPublicSettings(force = false): Promise<PublicSettings | null> {
+    if (publicSettings.value && !force) return publicSettings.value
     try {
       publicSettings.value = await authAPI.getPublicSettings()
       return publicSettings.value

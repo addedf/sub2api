@@ -8,6 +8,8 @@ export interface StructuredApiError {
 const KNOWN_ERROR_MAP: Array<[RegExp, string]> = [
   [/network error/i, '网络连接异常，请检查后端服务或网络状态'],
   [/timeout/i, '请求超时，请稍后重试'],
+  [/registration.*disabled/i, '当前站点暂未开放新用户注册，请在后台开启「开放注册」或直接登录'],
+  [/email service not configured/i, '站点尚未配置邮箱发信服务（SMTP），请先配置或在后台关闭邮箱验证'],
   [/invalid credentials|wrong password|invalid email or password/i, '邮箱或密码不正确，请核对后重试'],
   [/user already exists|email already/i, '该邮箱已被注册，请直接登录'],
   [/invalid verify code|verification code/i, '邮箱验证码无效或已过期'],
