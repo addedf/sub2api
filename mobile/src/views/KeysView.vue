@@ -39,15 +39,14 @@ let startX = 0
 let baseOffset = 0
 let didMove = false
 
-function cardStyle(id: number, status: KeyVisualStatus): Record<string, string> {
-  const opacity = status === 'dead' ? '0.72' : '1'
+function cardStyle(id: number): Record<string, string> {
   if (draggingKeyId.value === id) {
-    return { transform: `translateX(${dragOffset.value}px)`, opacity }
+    return { transform: `translateX(${dragOffset.value}px)` }
   }
   if (openKeyId.value === id) {
-    return { transform: `translateX(-${ACTIONS_WIDTH}px)`, opacity }
+    return { transform: `translateX(-${ACTIONS_WIDTH}px)` }
   }
-  return { opacity }
+  return {}
 }
 
 function onPointerDown(e: PointerEvent, id: number): void {
@@ -288,8 +287,8 @@ onMounted(() => {
 
           <div
             class="row-card"
-            :class="{ dragging: draggingKeyId === item.id }"
-            :style="cardStyle(item.id, deriveKeyVisualStatus(item))"
+            :class="{ dragging: draggingKeyId === item.id, inactive: deriveKeyVisualStatus(item) === 'dead' }"
+            :style="cardStyle(item.id)"
             @pointerdown="onPointerDown($event, item.id)"
             @pointermove="onPointerMove($event, item.id)"
             @pointerup="onPointerEnd($event, item.id)"
@@ -379,6 +378,7 @@ onMounted(() => {
 }
 
 .search-box {
+  min-width: 0;
   flex: 1;
   height: 44px;
   padding: 0 12px;
@@ -388,6 +388,11 @@ onMounted(() => {
   padding: 0 12px;
   font-size: 13px;
   flex: none;
+}
+
+.chips .chip {
+  gap: 4px;
+  padding: 0 9px;
 }
 
 .swipe-hint {
@@ -485,6 +490,11 @@ onMounted(() => {
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Keep the card opaque so closed swipe actions do not show through. */
+.row-card.inactive > * {
+  opacity: 0.72;
 }
 
 .row-card.dragging {

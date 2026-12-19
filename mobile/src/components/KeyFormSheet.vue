@@ -21,8 +21,11 @@ const { showSuccess, showError } = useToast()
 
 const name = ref('')
 const groupId = ref<number | ''>('')
-const quota = ref('')
-const expiresInDays = ref('90')
+// Number inputs yield a number, or an empty string when cleared.
+const quota = ref<number | ''>('')
+const expiresInDays = ref<number | ''>(90)
+const maxQuota = 999_999_999_999.99 // DECIMAL(20, 8), entered in cents
+const maxDays = Math.floor((Date.UTC(10000, 0, 1) - Date.now()) / 86_400_000) // RFC 3339
 const submitting = ref(false)
 
 const isEditing = computed(() => Boolean(props.editingKey))
@@ -36,44 +39,58 @@ watch(
     if (props.editingKey) {
       name.value = props.editingKey.name
       groupId.value = props.editingKey.group_id ?? ''
-      quota.value = props.editingKey.quota > 0 ? String(props.editingKey.quota) : ''
+      quota.value = props.editingKey.quota > 0 ? props.editingKey.quota : ''
       expiresInDays.value = ''
     } else {
       name.value = ''
       groupId.value = keysStore.groups[0]?.id ?? ''
       quota.value = ''
-      expiresInDays.value = '90'
+      expiresInDays.value = 90
     }
   }
 )
 
 async function handleSubmit(): Promise<void> {
+  if (submitting.value) return
   const cleanName = name.value.trim()
   if (!cleanName) {
     showError('请填写密钥名称')
     return
   }
 
+  const parsedQuota = quota.value === '' ? 0 : quota.value
+  const parsedDays = expiresInDays.value === '' ? undefined : expiresInDays.value
+  if (!Number.isFinite(parsedQuota) || parsedQuota < 0 || parsedQuota > maxQuota) {
+    showError(`额度上限应在 0 到 ${maxQuota} 之间`)
+    return
+  }
+  if (
+    parsedDays !== undefined &&
+    (!Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > maxDays)
+  ) {
+    showError(`有效天数应为 1 到 ${maxDays} 之间的整数`)
+    return
+  }
+
   submitting.value = true
   try {
     const parsedGroup = groupId.value === '' ? null : Number(groupId.value)
-    const parsedQuota = quota.value.trim() ? Number(quota.value) : 0
-    const parsedDays = expiresInDays.value.trim() ? Number(expiresInDays.value) : undefined
 
     let result: ApiKey
     if (props.editingKey) {
       result = await keysStore.updateKey(props.editingKey.id, {
         name: cleanName,
-        group_id: parsedGroup,
-        quota: Number.isFinite(parsedQuota) && parsedQuota >= 0 ? parsedQuota : 0,
+        // The legacy primary-only update preserves supplemental Web groups.
+        group_id: parsedGroup === props.editingKey.group_id ? undefined : parsedGroup,
+        quota: parsedQuota,
       })
       showSuccess('密钥配置已更新')
     } else {
       result = await keysStore.createKey({
         name: cleanName,
         group_id: parsedGroup,
-        quota: Number.isFinite(parsedQuota) && parsedQuota > 0 ? parsedQuota : undefined,
-        expires_in_days: parsedDays && parsedDays > 0 ? parsedDays : undefined,
+        quota: parsedQuota > 0 ? parsedQuota : undefined,
+        expires_in_days: parsedDays,
       })
       showSuccess('新密钥已创建并置顶')
     }
@@ -108,7 +125,7 @@ async function handleSubmit(): Promise<void> {
         <label for="kf-group">模型渠道分组</label>
         <div class="input-box">
           <select id="kf-group" v-model="groupId">
-            <option value="">默认 / 不指定分组</option>
+            <option v-if="!editingKey?.group_id" value="">默认 / 不指定分组</option>
             <option v-for="g in keysStore.groups" :key="g.id" :value="g.id">
               {{ g.name }} ({{ g.rate_multiplier }}x)
             </option>
@@ -124,7 +141,9 @@ async function handleSubmit(): Promise<void> {
               id="kf-quota"
               v-model="quota"
               type="number"
+              inputmode="decimal"
               min="0"
+              :max="maxQuota"
               step="0.01"
               placeholder="留空为不限"
             />
@@ -137,7 +156,9 @@ async function handleSubmit(): Promise<void> {
               id="kf-days"
               v-model="expiresInDays"
               type="number"
+              inputmode="numeric"
               min="1"
+              :max="maxDays"
               placeholder="留空永不过期"
             />
           </div>
@@ -161,7 +182,7 @@ async function handleSubmit(): Promise<void> {
 
 .two-col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 </style>

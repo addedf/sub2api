@@ -75,3 +75,4 @@
 - **Validation** — Require an unexpired matching flow, a trusted authorization URL and an internal destination. Clear failed flows and present a retry action. Require the invitation code only when requested by the server. If registration is closed, existing accounts may still sign in.
 - **Examples** — A login from `/keys` returns to `/keys`. An unsolicited callback, a foreign redirect or a stale pending session must never replace an existing login.
 - **Regression checks** — Run `node --test test/*.test.mjs` from `mobile/`. Check hidden and enabled Google entry, cancellation, first registration and repeat login at 390 × 844. When Web shares the backend, verify that both callback URLs resolve to the originating UI. See `mobile/README.md` for localhost routing.
+- **Common mistakes** — Vue number inputs yield numbers or an empty string. Validate as numbers before sending a key quota or validity period.
