@@ -1612,6 +1612,7 @@ let concurrencyTimer: ReturnType<typeof setTimeout> | null = null
 let concurrencyController: AbortController | null = null
 let concurrencyGeneration = 0
 let concurrencyPageReady = false
+let reconciledMissingIds = ''
 let disposed = false
 
 const stopConcurrencyRefresh = () => {
@@ -1647,12 +1648,22 @@ const refreshConcurrency = async () => {
         snapshot = { queue_policy: result.queue_policy, items: [...result.items] }
       }
     }
+    reconciledMissingIds = ''
     concurrencyState.value = { snapshot, status: 'ready' }
-  } catch {
+  } catch (error) {
     if (!controller.signal.aborted && generation === concurrencyGeneration && !disposed) {
       concurrencyState.value = {
         ...concurrencyState.value,
         status: concurrencyState.value.snapshot ? 'stale' : 'error',
+      }
+      const failure = error as { status?: number; response?: { status?: number } } | null
+      if (ids.length && (failure?.status ?? failure?.response?.status) === 404) {
+        // Another device may have removed a key. Reconcile once per ID set until polling succeeds.
+        const missingIds = ids.sort((a, b) => a - b).join(',')
+        if (missingIds !== reconciledMissingIds) {
+          reconciledMissingIds = missingIds
+          void loadApiKeys()
+        }
       }
     }
   } finally {
@@ -1665,8 +1676,8 @@ const refreshConcurrency = async () => {
 }
 
 const handleConcurrencyVisibility = () => {
-  stopConcurrencyRefresh()
-  if (!document.hidden) void refreshConcurrency()
+  if (document.hidden) stopConcurrencyRefresh()
+  else if (!disposed && concurrencyPageReady) void loadApiKeys()
 }
 
 const pagination = ref({

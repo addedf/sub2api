@@ -1277,6 +1277,67 @@ describe('user KeysView column settings', () => {
     expect(wrapper.get('[data-test="current-concurrency"]').text()).not.toContain('Not updated')
   })
 
+  it('reloads keys after a concurrency 404 and stops polling the last key deleted on another device', async () => {
+    const wrapper = await mountView()
+    setKeys()
+    getConcurrency.mockRejectedValueOnce({ status: 404 })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(listKeys).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="current-concurrency"]').exists()).toBe(false)
+    expect(getDashboardApiKeysUsage).toHaveBeenCalledTimes(1)
+    expect(getConcurrency).toHaveBeenLastCalledWith([], expect.any(Object))
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(getConcurrency.mock.calls.slice(2).every(([ids]) => ids.length === 0)).toBe(true)
+    expect(showError).not.toHaveBeenCalled()
+  })
+
+  it('reconciles a missing ID set once even if reordered, and allows recovery after a successful poll', async () => {
+    const first = createApiKey()
+    const second = { ...first, id: 2 }
+    setKeys(first, second)
+    await mountView()
+    setKeys(second, first)
+    const missing = { response: { status: 404 } }
+    getConcurrency.mockRejectedValueOnce(missing).mockRejectedValueOnce(missing).mockRejectedValueOnce(missing)
+    await vi.advanceTimersByTimeAsync(15000)
+    expect(listKeys).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(5000)
+    setKeys(second)
+    getConcurrency.mockRejectedValueOnce(missing)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(listKeys).toHaveBeenCalledTimes(3)
+    expect(getConcurrency).toHaveBeenLastCalledWith([2], expect.any(Object))
+  })
+
+  it('does not reload the list for a policy-only 404', async () => {
+    setKeys()
+    getConcurrency.mockRejectedValueOnce({ status: 404 })
+    await mountView()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(listKeys).toHaveBeenCalledTimes(1)
+    expect(getConcurrency).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes the list before polling on return and ignores a late 404 from the hidden page', async () => {
+    const request = deferred<ApiKeyConcurrencySnapshot>()
+    getConcurrency.mockReturnValueOnce(request.promise)
+    await mountView()
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    const list = deferred<{ items: ApiKey[]; total: number; pages: number }>()
+    listKeys.mockReturnValueOnce(list.promise)
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    request.reject({ status: 404 })
+    await flushPromises()
+    expect(listKeys).toHaveBeenCalledTimes(2)
+    expect(getConcurrency).toHaveBeenCalledTimes(1)
+    list.resolve({ items: [{ ...createApiKey(), id: 2 }], total: 1, pages: 1 })
+    await flushPromises()
+    expect(getConcurrency).toHaveBeenCalledTimes(2)
+    expect(getConcurrency).toHaveBeenLastCalledWith([2], expect.any(Object))
+  })
+
   it('aborts on hide, ignores a late reply, and resumes only after the old request settles', async () => {
     setKeys({ ...createApiKey(), concurrency_limit: 1 })
     const request = deferred<ApiKeyConcurrencySnapshot>()
