@@ -39,3 +39,36 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 2: PC 用户端 Simple Theme 改版、真实登录验收与发布
+<!-- trellis-session: v=2 fp=e4eecf094d8d0a24 -->
+
+**Date**: 2026-12-20
+**Task**: PC 用户端 Simple Theme 改版、真实登录验收与发布
+**Branch**: `feat/mobile-ui`
+
+### Summary
+
+普通用户桌面使用暖阳配色和 Simple Theme 布局。完成真实邮箱注册及 Google OAuth 验收后发布 Web 版本，保留管理端、独立 H5 和公网登录配置。
+
+### Main Changes
+
+- 在 1024px 以上按账号角色和路由启用新版。保留站点主题偏好和自定义首页。
+- 使用已验证的前端资源离线构建。发布前完成数据库和配置备份，切换时仅重新创建应用容器。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f2f2a1e` | feat(web): 按 Simple Theme 改版 PC 用户端并适配暖阳配色 |
+
+### Testing
+
+- [OK] 前端 718 个测试文件通过，7548 项通过、53 项跳过。类型检查及构建通过，ESLint 仅有原管理测试的一条警告。
+- [OK] 隔离环境使用真实 Gmail 收取验证码，完成注册、退出和密码登录。已有本机普通账号走 Google 回调进入新版，刷新及退出正常，测试配置已还原。
+- [OK] 发布后公网登录页及首页正常，管理端使用原布局，H5 入口及文件校验一致，350 个静态资源逐一核对通过。公网注册、第三方登录及支付仍关闭，本次未测支付。
+
+### Status
+
+[OK] **Completed**

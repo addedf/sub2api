@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 1
+- **Total Sessions**: 2
 - **Last Active**: 2026-12-20
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~43 | Active |
+| `journal-1.md` | ~74 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 2 | 2026-12-20 | PC 用户端 Simple Theme 改版、真实登录验收与发布 | `f2f2a1e` | `feat/mobile-ui` |
 | 1 | 2026-12-20 | 移动端 Google 登录、OpenCode Go 连通测试与跨端密钥管理 | `e38eed8`, `2333d65`, `ddb3841`, `0fdfdb7`, `837af29` | `feat/mobile-ui` |
 <!-- @@@/auto:session-history -->
 
