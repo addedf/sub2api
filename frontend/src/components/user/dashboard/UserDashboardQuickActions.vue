@@ -4,6 +4,7 @@
     <div class="signal-actions-list">
       <button @click="router.push('/keys')"><Icon name="key" size="sm" /><span>{{ t('dashboard.createApiKey') }}</span></button>
       <button @click="router.push('/usage')"><Icon name="chart" size="sm" /><span>{{ t('dashboard.viewUsage') }}</span></button>
+      <button v-if="desktop" @click="router.push('/connect')"><Icon name="link" size="sm" /><span>{{ t('nav.customerConnect') }}</span></button>
       <button v-if="hasYesterdayRank" type="button" aria-controls="dashboard-yesterday-rank" :aria-expanded="rankExpanded" @click="emit('toggle-yesterday-rank')"><Icon name="trophy" size="sm" /><span>{{ t('usageDiscount.viewYesterday') }}</span></button>
       <button v-if="canUseBatchImage" @click="router.push('/batch-image')"><Icon name="sparkles" size="sm" /><span>{{ t('dashboard.batchImageAgent') }}</span></button>
       <button @click="router.push('/billing?tab=redeem')"><Icon name="gift" size="sm" /><span>{{ t('dashboard.redeemCode') }}</span></button>
@@ -17,9 +18,11 @@ import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
 defineProps<{ hasYesterdayRank?: boolean; rankExpanded?: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-yesterday-rank'): void }>()
+const desktop = useSimpleDesktop()
 const router = useRouter()
 const { t } = useI18n()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()

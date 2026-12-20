@@ -1,0 +1,128 @@
+/* The first row mirrors Simple Theme. The lower row keeps this fork's
+   platform quotas and usage, including platforms with no spending yet. */
+.simple-desktop .customer-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, .35fr) minmax(255px, 1fr);
+  gap: var(--simple-gap);
+}
+.simple-desktop .customer-dashboard > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.simple-desktop .customer-dashboard .signal-stats { display: contents; }
+.simple-desktop .customer-dashboard .desktop-summary { grid-column: 1 / 3; order: -1; }
+.simple-desktop .customer-dashboard .signal-actions,
+.simple-desktop .customer-dashboard .signal-platforms,
+.simple-desktop .customer-dashboard .signal-recent,
+.simple-desktop .customer-dashboard .signal-trend,
+.simple-desktop .customer-dashboard .signal-distribution {
+  padding: 16px;
+  background: var(--signal-surface);
+  border: 1px solid var(--signal-line);
+  border-radius: 15px;
+  box-shadow: var(--simple-shadow);
+}
+.simple-desktop .customer-dashboard .signal-actions {
+  display: block;
+  grid-column: 3;
+  order: -1;
+}
+.simple-desktop .customer-dashboard:not(:has(.desktop-summary)) .signal-actions { grid-column: 1 / -1; order: 0; }
+.simple-desktop .customer-dashboard .signal-actions-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--signal-line);
+  padding-bottom: 10px;
+  margin-bottom: 13px;
+}
+.simple-desktop .customer-dashboard .signal-actions-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.simple-desktop .customer-dashboard .signal-actions button {
+  padding: 9px 10px;
+  border: 1px solid var(--signal-line);
+  border-radius: 10px;
+  background: var(--simple-soft);
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+.simple-desktop .customer-dashboard .signal-actions button:hover {
+  color: var(--signal-accent);
+  background: var(--signal-nav-active);
+}
+.simple-desktop .customer-dashboard .signal-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--simple-gap);
+}
+.simple-desktop .signal-charts .signal-chart-grid { display: contents; }
+.simple-desktop .signal-charts .signal-chart-toolbar {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  background: none;
+  z-index: 1;
+  padding: 13px 16px 0;
+  border: 0;
+  margin: 0;
+  gap: 8px;
+}
+.simple-desktop .signal-chart-toolbar h2 { font-weight: 600; font-size: 14px; margin-right: auto; }
+.simple-desktop .signal-chart-toolbar .date-picker-trigger { padding: 6px 10px; font-size: 12px; border-radius: 999px; }
+.simple-desktop .signal-chart-toolbar .signal-date-control > span { display: none; }
+.simple-desktop .signal-chart-toolbar .signal-refresh { border: none; width: 26px; }
+.simple-desktop .signal-chart-toolbar .signal-refresh:hover { background: var(--simple-soft); }
+.simple-desktop .signal-chart-toolbar .customer-segments button { padding-inline: 9px; }
+.simple-desktop .signal-charts .signal-distribution {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  padding-top: 0;
+}
+.simple-desktop .signal-distribution > :is(.signal-distribution-body, .signal-distribution-empty) { grid-row: 2; }
+.simple-desktop .signal-charts .signal-distribution-body { flex-direction: row; min-width: 0; gap: 16px; padding-top: 12px; }
+.simple-desktop .signal-charts .signal-doughnut { width: clamp(96px, 9vw, 164px); height: clamp(96px, 9vw, 164px); }
+.simple-desktop .signal-charts .signal-model-table { min-width: 0; max-height: 190px; }
+.simple-desktop .signal-charts .signal-model-table table { font-size: 12px; }
+.simple-desktop .signal-charts .signal-model-table :is(td, th) { border: none; padding: 7px 6px; }
+.simple-desktop .signal-charts .signal-model-table th { position: sticky; top: 0; background: var(--signal-surface); }
+.simple-desktop .signal-charts .signal-model-table tr:nth-child(odd) td { background: var(--simple-soft); }
+.simple-desktop .signal-model-name .series-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+.simple-desktop .signal-charts .signal-trend { grid-area: 1 / 2 / 3 / 3; padding: 0; }
+.simple-desktop .customer-dashboard .signal-trend .card { border: 0; box-shadow: none; }
+.simple-desktop .customer-dashboard .signal-trend .h-48 { height: 196px; }
+.simple-desktop .customer-dashboard .signal-recent { height: 100%; }
+.simple-desktop .customer-dashboard:has(.signal-platforms) .dashboard-recent { grid-column: 1; order: 1; }
+.simple-desktop .customer-dashboard .signal-platforms { grid-column: 2 / -1; order: 2; min-width: 0; }
+.simple-desktop .signal-platforms .signal-section-heading { padding: 0 0 12px; }
+.simple-desktop .signal-platforms .signal-platform-grid { display: block; }
+.simple-desktop .signal-platforms .signal-platform { padding: 10px 0; }
+.simple-desktop .signal-platforms .signal-platform-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  margin-top: 5px;
+}
+.simple-desktop .signal-platforms .signal-platform-ledger > div { display: block; }
+.simple-desktop .signal-platforms .signal-platform-ledger dd { text-align: left; }
+.simple-desktop .signal-recent .signal-request { padding: 9px; gap: 12px; grid-template-columns: minmax(0, 1fr) auto auto; border: none; border-radius: 10px; }
+.simple-desktop .signal-recent .signal-request-list { border-top: 0; }
+.simple-desktop .signal-recent .signal-request:nth-child(odd) { background: var(--simple-soft); }
+.simple-desktop .signal-recent .signal-actual,
+.simple-desktop .signal-charts .signal-model-cost { color: var(--signal-accent); }
+@media (max-width: 1399px) {
+  .simple-desktop .signal-charts .signal-distribution-body { gap: 8px; flex-direction: column; }
+  .simple-desktop .signal-charts .signal-model-table { max-height: 133px; }
+  .simple-desktop .customer-dashboard .signal-trend .h-48 { height: 245px; }
+}
+@media (max-width: 1199px) {
+  .simple-desktop .customer-dashboard .desktop-summary { grid-column: 1 / -1; }
+  .simple-desktop .customer-dashboard .signal-actions { grid-column: 1 / -1; grid-row: auto; display: flex; }
+  .simple-desktop .customer-dashboard .signal-actions-label { margin: 0; padding: 0; border: none; }
+  .simple-desktop .customer-dashboard .signal-actions-list { display: flex; flex-wrap: wrap; }
+  .simple-desktop .signal-chart-toolbar .customer-segments button { padding-inline: 6px; }
+}

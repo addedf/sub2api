@@ -1,3 +1,5 @@
+import { computed } from 'vue'
+import * as desktop from '@/composables/useSimpleDesktop'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RegisterView from '@/views/auth/RegisterView.vue'
@@ -108,6 +110,16 @@ describe('RegisterView', () => {
     verifyActionMock.mockResolvedValue({ token: 'ticket', randstr: 'randstr' })
     getPublicSettingsMock.mockResolvedValue(publicSettings)
     registerMock.mockResolvedValue({})
+  })
+
+  it('retains a sign-in route in desktop registration tabs', async () => {
+    vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValueOnce(computed(() => true))
+    const wrapper = mountRegister()
+    await flushPromises()
+    expect(wrapper.get('[aria-current="page"]').text()).toBe('auth.signUp')
+    expect(wrapper.getComponent({ name: 'SimpleAuthTabs' }).props('alternate')).toBe('/login')
+    expect(wrapper.text()).not.toContain('auth.alreadyHaveAccount')
+    wrapper.unmount()
   })
 
   it('does not flash the promo-code field before disabled settings finish loading', async () => {

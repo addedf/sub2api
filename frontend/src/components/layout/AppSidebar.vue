@@ -216,7 +216,27 @@
     </nav>
 
     <!-- Bottom Section -->
-    <div class="mt-auto border-t border-gray-100 p-3 dark:border-dark-800">
+    <div v-if="simpleDesktop" class="rail-controls" :class="{ 'is-collapsed': sidebarCollapsed }">
+      <div v-if="!sidebarCollapsed" class="rail-modes">
+        <button
+          v-for="mode in modes"
+          :key="mode.id"
+          type="button"
+          :aria-label="t(mode.label)"
+          :aria-pressed="preference === mode.id"
+          :title="t(mode.label)"
+          @click="setPreference(mode.id)"
+        >
+          <Icon :name="mode.icon" size="sm" />
+        </button>
+      </div>
+      <button type="button" :aria-label="t(sidebarCollapsed ? 'nav.expand' : 'nav.collapse')"
+        :title="t(sidebarCollapsed ? 'nav.expand' : 'nav.collapse')" @click="toggleSidebar">
+        <ChevronDoubleRightIcon v-if="sidebarCollapsed" class="h-4 w-4" />
+        <ChevronDoubleLeftIcon v-else class="h-4 w-4" />
+      </button>
+    </div>
+    <div v-else class="mt-auto border-t border-gray-100 p-3 dark:border-dark-800">
       <!-- Theme Toggle -->
       <button
         @click="toggleTheme"
@@ -273,6 +293,7 @@ import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
 import { getCustomMenuLabel } from '@/utils/customMenu'
 import { filterSmartOpsSidebar, smartOpsMenuPath } from '@/utils/smartOpsSidebar'
 import { NEW_FEATURE_NOTICES } from '@/constants/newFeatureNotices'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { useSiteColorMode } from '@/composables/useSiteTheme'
 
 interface NavItem {
@@ -331,7 +352,13 @@ const isAdmin = computed(() => authStore.isAdmin)
 const showCustomerNavigation = computed(() => !isAdmin.value && !appStore.backendModeEnabled)
 const sidebarNavRef = ref<HTMLElement | null>(null)
 // Follows the real `dark` class on <html>; main.ts applies the saved choice or the site default.
-const { isDark, toggle: toggleTheme } = useSiteColorMode()
+const simpleDesktop = useSimpleDesktop()
+const { isDark, toggle: toggleTheme, preference, setPreference } = useSiteColorMode()
+const modes = [
+  { id: 'system', icon: 'monitorPulse', label: 'nav.systemMode' },
+  { id: 'light', icon: 'sun', label: 'nav.lightMode' },
+  { id: 'dark', icon: 'moon', label: 'nav.darkMode' }
+] as const
 
 const homePath = computed(() => (
   isAdmin.value ? '/admin/dashboard' : authStore.isObserver ? '/admin/accounts' : '/dashboard'

@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-3">
+  <div class="plaza-filters space-y-3">
     <!-- 一级:平台 -->
     <div class="flex items-start gap-2">
       <span class="min-w-[4.5rem] w-auto shrink-0 whitespace-nowrap pt-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-dark-500">
@@ -9,6 +9,7 @@
         <button
           v-for="p in ['all', ...platforms]"
           :key="`platform-${p}`"
+          :aria-pressed="platform === p"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale"
           :class="p === 'all' ? chipClass(platform === 'all') : platform === p ? 'chip-tinted-active' : 'chip-tinted'"
@@ -31,6 +32,7 @@
         <button
           type="button"
           class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          :aria-pressed="groupId === 'all'"
           :class="chipClass(groupId === 'all')"
           @click="$emit('update:groupId', 'all')"
         >
@@ -39,6 +41,7 @@
         <button
           v-for="g in groups"
           :key="`group-${g.id}`"
+          :aria-pressed="groupId === g.id"
           type="button"
           class="rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale"
           :class="groupId === g.id ? 'chip-tinted-active' : 'chip-tinted'"
@@ -60,6 +63,7 @@
         <button
           type="button"
           class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          :aria-pressed="rate === 'all'"
           :class="chipClass(rate === 'all')"
           @click="$emit('update:rate', 'all')"
         >
@@ -68,6 +72,7 @@
         <button
           v-for="r in rates"
           :key="`rate-${r}`"
+          :aria-pressed="rate === r"
           type="button"
           class="rounded-lg px-3 py-1.5 font-mono text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale"
           :class="chipClass(rate === r)"
@@ -91,6 +96,7 @@
           class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-dark-500"
         />
         <input
+          :aria-label="t('modelPlaza.filters.modelLabel')"
           :value="search"
           type="text"
           :placeholder="t('modelPlaza.filters.searchPlaceholder')"
@@ -99,6 +105,7 @@
         />
         <button
           v-if="search"
+          :aria-label="t('common.clear')"
           type="button"
           class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600 dark:text-dark-500 dark:hover:text-gray-300"
           @click="$emit('update:search', '')"
@@ -217,5 +224,32 @@ function chipClass(active: boolean): string {
 
 .dark .chip-tinted-active:not(:disabled):hover {
   background-color: var(--chip-accent);
+}
+
+.simple-desktop .plaza-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0 16px;
+  border: 1px solid var(--signal-line);
+  border-radius: 16px;
+  background: var(--signal-surface);
+  box-shadow: var(--simple-shadow);
+}
+.simple-desktop .plaza-filters > div { margin: 0; padding: 8px 0; align-items: center; }
+.simple-desktop .plaza-filters > div:nth-child(-n + 2) { grid-column: 1 / -1; border-bottom: 1px solid var(--signal-line); }
+.simple-desktop .plaza-filters > div > span { padding-top: 0; color: var(--signal-muted); }
+.simple-desktop .plaza-filters button[aria-pressed] {
+  color: var(--signal-muted);
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+.simple-desktop .plaza-filters button[aria-pressed]:enabled:hover { background: var(--simple-soft); }
+.simple-desktop .plaza-filters button[aria-pressed="true"] {
+  color: var(--signal-accent);
+  background: var(--signal-nav-active);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal-accent) 40%, transparent);
 }
 </style>

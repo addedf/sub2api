@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
+    <div :class="desktop ? 'customer-dashboard' : 'space-y-6'">
       <div v-if="loading && !stats" data-testid="summary-skeleton" role="status" :aria-label="t('common.loading')" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div v-for="n in 4" :key="n" class="card h-36 space-y-4 p-6 motion-safe:animate-pulse" aria-hidden="true">
           <div class="h-4 w-24 rounded bg-gray-200 dark:bg-dark-700" />
@@ -28,7 +28,7 @@
         </div>
         <UserDashboardCharts v-model:startDate="startDate" v-model:endDate="endDate" v-model:granularity="granularity" :loading="loadingCharts" :trend="charts?.trend || []" :models="charts?.models || []" @refresh="refreshAll" />
       </section>
-      <div class="space-y-3">
+      <div class="dashboard-recent space-y-3">
           <div v-if="recentError" role="alert" class="card flex flex-wrap items-center justify-between gap-3 p-4" data-testid="recent-error">
             <p>{{ t('dashboard.recentLoadError') }} <span v-if="recent">{{ t('dashboard.retainedSnapshot') }}</span></p>
             <button class="btn btn-secondary" :disabled="loadingUsage" @click="loadRecent()">{{ t('dashboard.retryLoad') }}</button>
@@ -40,6 +40,8 @@
 </template>
 
 <script setup lang="ts">
+import '@/styles/simple-dashboard.css'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -56,6 +58,7 @@ import UserDashboardRecentUsage from '@/components/user/dashboard/UserDashboardR
 import UserDashboardQuickActions from '@/components/user/dashboard/UserDashboardQuickActions.vue'
 
 const { t } = useI18n()
+const desktop = useSimpleDesktop()
 const authStore = useAuthStore()
 const user = computed(() => authStore.user)
 const { stats, loading, error, refresh } = useCustomerSummary()

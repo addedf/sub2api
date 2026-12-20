@@ -5,7 +5,7 @@
   </AppLayout>
 
   <!-- 独立形态:自带导航条(logo/站名 + 登录/回后台) -->
-  <div v-else class="min-h-screen bg-gray-50 dark:bg-dark-950">
+  <div v-else class="standalone-plaza min-h-screen bg-gray-50 dark:bg-dark-950">
     <PlazaNavBar />
     <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <ModelPlazaContent :response="data" :loading="loading" :error="loadFailed" />
@@ -46,3 +46,8 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.simple-desktop .standalone-plaza { background: transparent; }
+.simple-desktop .standalone-plaza main { width: min(1112px, calc(100% - 5rem)); padding-inline: 0; }
+</style>

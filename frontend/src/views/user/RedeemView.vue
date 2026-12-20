@@ -1,6 +1,6 @@
 <template>
   <component :is="embedded ? 'section' : AppLayout">
-    <div class="mx-auto max-w-2xl space-y-6">
+    <div class="redeem-workspace mx-auto max-w-2xl space-y-6" :class="{ 'redeem-embedded': embedded }">
       <!-- Current Balance Card -->
       <div v-if="!embedded" class="card overflow-hidden">
         <div class="bg-gradient-to-br from-primary-500 to-primary-600 px-6 py-8 text-center">
@@ -24,7 +24,7 @@
       <LotteryRechargeNotice source="redeem" />
 
       <!-- Redeem Form -->
-      <div class="card">
+      <div class="redeem-form card">
         <div class="p-6">
           <form @submit.prevent="handleRedeem" class="space-y-5">
             <div>
@@ -169,7 +169,7 @@
 
       <!-- Information Card -->
       <div
-        class="card border-primary-200 bg-primary-50 dark:border-primary-800/50 dark:bg-primary-900/20"
+        class="redeem-instructions card border-primary-200 bg-primary-50 dark:border-primary-800/50 dark:bg-primary-900/20"
       >
         <div class="p-6">
           <div class="flex items-start gap-4">

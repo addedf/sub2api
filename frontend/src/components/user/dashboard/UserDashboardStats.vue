@@ -1,6 +1,8 @@
 <template>
   <section class="signal-stats" :aria-label="t('dashboard.title')">
-    <div class="signal-stat-strip" :class="{ 'signal-stat-strip--simple': isSimple }">
+    <DesktopSummary v-if="desktop" :stats="stats" :balance-text="formatBalance(balance)" :is-simple="isSimple"
+      :duration="formatDuration(stats.average_duration_ms || 0)" />
+    <div v-else class="signal-stat-strip" :class="{ 'signal-stat-strip--simple': isSimple }">
       <div v-if="!isSimple" class="signal-metric signal-metric--balance">
         <p class="signal-label"><Icon name="dollar" size="sm" />{{ t('dashboard.balance') }}</p>
         <p class="signal-value">${{ formatBalance(balance) }}</p>
@@ -28,7 +30,7 @@
       </div>
     </div>
 
-    <div class="signal-telemetry">
+    <div v-if="!desktop" class="signal-telemetry">
       <div class="signal-reading">
         <p class="signal-label">{{ t('dashboard.todayTokens') }}</p>
         <p class="signal-reading-value">{{ formatTokens(stats?.today_tokens || 0) }}</p>
@@ -110,6 +112,8 @@
 
 <script setup lang="ts">
 import './signal-dashboard.css'
+import DesktopSummary from './DesktopSummary.vue'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
@@ -135,6 +139,7 @@ const props = defineProps<{
   platformQuotas?: PlatformQuotaItem[] | null
 }>()
 const { t } = useI18n()
+const desktop = useSimpleDesktop()
 
 const PLATFORM_LABELS: Record<string, string> = {
   anthropic: 'Claude',

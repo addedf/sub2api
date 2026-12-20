@@ -2,7 +2,8 @@
   <AuthLayout>
     <div class="space-y-6">
       <!-- Title -->
-      <div class="text-center">
+      <SimpleAuthTabs v-if="showAuthTabs" page="login" :alternate="alternateRoute" />
+      <div v-else class="text-center">
         <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
           {{ t('auth.welcomeBack') }}
         </h2>
@@ -203,11 +204,11 @@
     </div>
 
     <!-- Footer -->
-    <template v-if="!backendModeEnabled && publicSettingsLoaded && registrationEnabled" #footer>
+    <template v-if="canRegister && !showAuthTabs" #footer>
       <p class="text-gray-500 dark:text-dark-400">
         {{ t('auth.dontHaveAccount') }}
         <router-link
-          :to="appRedirect ? { path: '/register', query: { redirect: appRedirect } } : '/register'"
+          :to="alternateRoute"
           class="font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
         >
           {{ t('auth.signUp') }}
@@ -233,6 +234,8 @@ import { useRouter } from 'vue-router'
 import { registrationRedirect } from '@/utils/embedded-url'
 import { useI18n } from 'vue-i18n'
 import { AuthLayout } from '@/components/layout'
+import SimpleAuthTabs from '@/components/layout/SimpleAuthTabs.vue'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import LinuxDoOAuthSection from '@/components/auth/LinuxDoOAuthSection.vue'
 import DingTalkOAuthSection from '@/components/auth/DingTalkOAuthSection.vue'
 import QQOAuthSection from '@/components/auth/QQOAuthSection.vue'
@@ -267,6 +270,8 @@ const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
 
 const router = useRouter()
 const appRedirect = computed(() => registrationRedirect(router.currentRoute?.value?.query?.redirect))
+const simpleDesktop = useSimpleDesktop()
+const alternateRoute = computed(() => appRedirect.value ? { path: '/register', query: { redirect: appRedirect.value } } : '/register')
 const authStore = useAuthStore()
 const appStore = useAppStore()
 
@@ -294,6 +299,8 @@ const dingtalkOAuthEnabled = ref<boolean>(false)
 const qqOAuthEnabled = ref<boolean>(false)
 const wechatOAuthEnabled = ref<boolean>(false)
 const backendModeEnabled = ref<boolean>(false)
+const canRegister = computed(() => !backendModeEnabled.value && publicSettingsLoaded.value && registrationEnabled.value)
+const showAuthTabs = computed(() => simpleDesktop.value && canRegister.value)
 const oidcOAuthEnabled = ref<boolean>(false)
 const oidcOAuthProviderName = ref<string>('OIDC')
 const githubOAuthEnabled = ref<boolean>(false)

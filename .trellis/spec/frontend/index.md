@@ -24,6 +24,12 @@ This directory contains guidelines for frontend development. Fill in each file w
 
 ---
 
+## Desktop customer UI
+
+`App.vue` uses `provideSimpleDesktop` to share the 1024px breakpoint and eligibility check. Read `useSimpleDesktop()` in shared components. Scope CSS to `body.simple-desktop` so menus teleported to the body match the layout. Leave admin and observer roles, setup routes, custom home content and narrower screens on their existing layouts. Explicit site colors and visitor presets take priority over the desktop defaults.
+
+Check the breakpoint in both directions and run `src/composables/__tests__/useSimpleDesktop.spec.ts` after changing the shared shell. Keep account data, feature flags and permissions independent of the presentation mode.
+
 ## How to Fill These Guidelines
 
 For each guideline file:

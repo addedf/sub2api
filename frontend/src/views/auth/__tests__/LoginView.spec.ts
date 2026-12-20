@@ -1,3 +1,5 @@
+import { computed } from 'vue'
+import * as desktop from '@/composables/useSimpleDesktop'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LoginView from '@/views/auth/LoginView.vue'
@@ -101,6 +103,32 @@ describe('LoginView registration entry', () => {
     for (const key of Object.keys(loginQuery)) delete loginQuery[key]
     getPublicSettingsMock.mockResolvedValue(publicSettings)
   })
+
+  it('uses the desktop tabs without dropping the authorized invitation redirect', async () => {
+    vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValueOnce(computed(() => true))
+    loginQuery.redirect = '/teams/invite/tinv_' + 'a'.repeat(48)
+    const wrapper = mountLogin()
+    await flushPromises()
+
+    expect(wrapper.get('[aria-current="page"]').text()).toBe('auth.signIn')
+    expect(wrapper.getComponent({ name: 'SimpleAuthTabs' }).props('alternate')).toEqual({
+      path: '/register', query: { redirect: loginQuery.redirect }
+    })
+    expect(wrapper.text()).not.toContain('auth.dontHaveAccount')
+    wrapper.unmount()
+  })
+
+  it.each([{ registration_enabled: false }, { backend_mode_enabled: true }])(
+    'keeps registration hidden on desktop with %o', async (overrides) => {
+      vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValueOnce(computed(() => true))
+      getPublicSettingsMock.mockResolvedValueOnce({ ...publicSettings, ...overrides })
+      const wrapper = mountLogin()
+      await flushPromises()
+      expect(wrapper.text()).not.toContain('auth.signUp')
+      expect(wrapper.find('.auth-tabs').exists()).toBe(false)
+      wrapper.unmount()
+    }
+  )
 
   it('shows the registration entry when registration is enabled', async () => {
     const wrapper = mountLogin()

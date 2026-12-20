@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { useThemeChartColors } from '@/composables/useThemeChartColors'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -57,6 +58,7 @@ ChartJS.register(
 )
 
 const { t } = useI18n()
+const desktop = useSimpleDesktop()
 
 const props = withDefaults(defineProps<{
   trendData: TrendDataPoint[]
@@ -90,7 +92,7 @@ const chartData = computed(() => {
     labels: props.trendData.map((d) => d.date),
     datasets: [
       {
-        label: 'Input',
+        label: desktop.value ? t('dashboard.input') : 'Input',
         pointStyle: 'circle' as const,
         data: props.trendData.map((d) => d.input_tokens),
         borderColor: chartColors.value.input,
@@ -100,7 +102,7 @@ const chartData = computed(() => {
         tension: 0.3
       },
       {
-        label: 'Output',
+        label: desktop.value ? t('dashboard.output') : 'Output',
         pointStyle: 'rect' as const,
         borderDash: [8, 3],
         data: props.trendData.map((d) => d.output_tokens),
@@ -111,7 +113,7 @@ const chartData = computed(() => {
         tension: 0.3
       },
       {
-        label: 'Cache Creation',
+        label: desktop.value ? t('usage.cacheCreationTokensLabel') : 'Cache Creation',
         pointStyle: 'triangle' as const,
         borderDash: [2, 3],
         data: props.trendData.map((d) => d.cache_creation_tokens),
@@ -122,7 +124,7 @@ const chartData = computed(() => {
         tension: 0.3
       },
       {
-        label: 'Cache Read',
+        label: desktop.value ? t('usage.cacheReadTokensLabel') : 'Cache Read',
         pointStyle: 'rectRot' as const,
         borderDash: [10, 3, 2, 3],
         data: props.trendData.map((d) => d.cache_read_tokens),
@@ -133,7 +135,7 @@ const chartData = computed(() => {
         tension: 0.3
       },
       {
-        label: 'Cache Hit Rate',
+        label: desktop.value ? t('usage.cacheHitRate') : 'Cache Hit Rate',
         data: props.trendData.map((d) => {
           const totalPromptTokens = d.input_tokens + d.cache_read_tokens + d.cache_creation_tokens
           return totalPromptTokens > 0 ? (d.cache_read_tokens / totalPromptTokens) * 100 : 0
@@ -188,7 +190,9 @@ const lineOptions = computed(() => ({
           const dataIndex = tooltipItems[0]?.dataIndex
           if (dataIndex !== undefined && props.trendData[dataIndex]) {
             const data = props.trendData[dataIndex]
-            const cost = `Actual: $${formatCost(data.actual_cost)} | Standard: $${formatCost(data.cost)}`
+            const cost = desktop.value
+              ? `${t('dashboard.actual')}: $${formatCost(data.actual_cost)} | ${t('dashboard.standard')}: $${formatCost(data.cost)}`
+              : `Actual: $${formatCost(data.actual_cost)} | Standard: $${formatCost(data.cost)}`
             if (!props.showRate) return cost
             const { rpm, tpm } = usageTrendRates(data, props.rateContext)
             return [cost, `RPM: ${formatUsageRate(rpm)} | TPM: ${formatUsageRate(tpm)}`]

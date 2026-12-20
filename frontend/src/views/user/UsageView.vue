@@ -1,9 +1,21 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
-      <section v-if="showUsageControls" class="card space-y-2 p-4 sm:p-6" aria-labelledby="usage-help-title">
+    <div class="usage-workspace" :class="{ 'space-y-6': !desktop }">
+      <section v-if="showUsageControls" class="usage-help card space-y-2 p-4 sm:p-6" aria-labelledby="usage-help-title">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="usage-help-title" class="font-semibold text-gray-900 dark:text-white">{{ t('usage.troubleshooting.title') }}</h2>
+          <h2 id="usage-help-title" class="font-semibold text-gray-900 dark:text-white">
+            <button
+              v-if="desktop"
+              type="button"
+              class="inline-flex items-center gap-2"
+              :aria-expanded="showHelp"
+              @click="showHelp = !showHelp"
+            >
+              <Icon name="infoCircle" size="sm" />{{ t('usage.troubleshooting.title') }}
+              <Icon :name="showHelp ? 'chevronUp' : 'chevronDown'" size="xs" />
+            </button>
+            <template v-else>{{ t('usage.troubleshooting.title') }}</template>
+          </h2>
           <span v-if="appStore.cachedPublicSettings?.teams_enabled === true && !authStore.isSimpleMode" class="inline-flex items-center gap-2">
             <RouterLink to="/teams?tab=usage" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-testid="team-usage-shortcut">
               {{ t('teams.workspace.teamUsage') }} →
@@ -11,26 +23,46 @@
             <NewFeatureBadge v-if="authStore.isAdmin" :notice-id="NEW_FEATURE_NOTICES.teamReports" :user-id="authStore.user?.id" />
           </span>
         </div>
-        <p class="text-sm text-gray-600 dark:text-gray-300">{{ t('usage.troubleshooting.billing') }}</p>
-        <p v-if="errorViewEnabled" class="text-sm text-gray-600 dark:text-gray-300">{{ t('usage.troubleshooting.hint') }}</p>
+        <p v-if="!desktop || showHelp" class="text-sm text-gray-600 dark:text-gray-300">{{ t('usage.troubleshooting.billing') }}</p>
+        <p v-if="errorViewEnabled && (!desktop || showHelp)" class="text-sm text-gray-600 dark:text-gray-300">{{ t('usage.troubleshooting.hint') }}</p>
       </section>
-      <UsageStatsCards v-if="showUsageControls && usageStats" :stats="usageStats" :show-account-cost="false" :strike-standard-cost="true" />
-      <p v-else-if="showUsageControls" class="card p-4 text-sm text-gray-500" role="status">
+      <UsageStatsCards v-if="showUsageControls && usageStats" class="usage-totals" :stats="usageStats" :show-account-cost="false" :strike-standard-cost="true" />
+      <p v-else-if="showUsageControls" class="usage-pending card p-4 text-sm text-gray-500" role="status">
         {{ endpointStatsLoading ? t('common.loading') : t('usage.statsUnavailable') }}
       </p>
 
-      <div v-if="showUsageControls" class="space-y-4">
-        <div class="card p-4">
+      <div v-if="showUsageControls" class="usage-charts" :class="{ 'space-y-4': !desktop }">
+        <div class="usage-range card p-4">
           <div class="flex flex-wrap items-center gap-4">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('admin.dashboard.timeRange') }}:</span>
+              <span v-if="!desktop" class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('admin.dashboard.timeRange') }}:</span>
               <DateRangePicker
                 v-model:start-date="startDate"
                 v-model:end-date="endDate"
                 @change="onDateRangeChange"
               />
             </div>
-            <div class="ml-auto flex items-center gap-2">
+            <template v-if="desktop">
+              <div class="customer-segments" role="group" :aria-label="t('admin.dashboard.timeRange')">
+                <button
+                  v-for="preset in datePresets"
+                  :key="preset"
+                  type="button"
+                  :aria-pressed="activePreset === preset"
+                  @click="onDateRangeChange(presetRange(preset))"
+                >{{ t('dates.' + preset) }}</button>
+              </div>
+              <div class="customer-segments ml-auto" role="group" :aria-label="t('admin.dashboard.granularity')">
+                <button
+                  v-for="unit in granularityUnits"
+                  :key="unit"
+                  type="button"
+                  :aria-pressed="granularity === unit"
+                  @click="granularity = unit; loadChartData()"
+                >{{ t('admin.dashboard.' + unit) }}</button>
+              </div>
+            </template>
+            <div v-else class="ml-auto flex items-center gap-2">
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('admin.dashboard.granularity') }}:</span>
               <div class="w-28">
                 <Select v-model="granularity" :options="granularityOptions" @change="loadChartData" />
@@ -39,8 +71,9 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="usage-pair grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ModelDistributionChart
+            class="usage-model"
             v-model:metric="modelDistributionMetric"
             :model-stats="requestedModelStats"
             :loading="modelStatsLoading"
@@ -52,6 +85,7 @@
             :end-date="endDate"
           />
           <GroupDistributionChart
+            class="usage-group"
             v-model:metric="groupDistributionMetric"
             :group-stats="groupStats"
             :loading="chartsLoading"
@@ -63,8 +97,9 @@
           />
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="usage-pair grid grid-cols-1 gap-6 lg:grid-cols-2">
           <EndpointDistributionChart
+            class="usage-endpoint"
             v-model:source="endpointDistributionSource"
             v-model:metric="endpointDistributionMetric"
             :endpoint-stats="inboundEndpointStats"
@@ -79,11 +114,11 @@
             :start-date="startDate"
             :end-date="endDate"
           />
-          <TokenUsageTrend :trend-data="trendData" :loading="chartsLoading" />
+          <TokenUsageTrend class="usage-trend" :trend-data="trendData" :loading="chartsLoading" />
         </div>
       </div>
 
-      <div v-if="showUsageControls" class="card p-6">
+      <div v-if="showUsageControls" class="usage-filters card p-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div v-if="activeTab === 'errors'" class="flex flex-1 flex-wrap items-end gap-4">
             <div class="w-full sm:w-auto sm:min-w-[220px]">
@@ -184,7 +219,7 @@
         </div>
       </div>
 
-      <div ref="tabBar" class="flex scroll-mt-20 flex-wrap gap-2 border-b border-gray-200 dark:border-dark-700">
+      <div ref="tabBar" class="usage-tabs flex scroll-mt-20 flex-wrap gap-2 border-b border-gray-200 dark:border-dark-700">
         <button class="tab" :class="{ 'tab-active': activeTab === 'usage' }" @click="activeTab = 'usage'">
           {{ t('usage.tabs.usage') }}
         </button>
@@ -253,6 +288,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { RouterLink } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
@@ -392,10 +428,32 @@ const getGranularityForRange = (start: string, end: string): 'day' | 'hour' => {
   return Math.ceil((endTime - startTime) / (1000 * 60 * 60 * 24)) <= 1 ? 'hour' : 'day'
 }
 
+const desktop = useSimpleDesktop()
+const showHelp = ref(false)
+const datePresets = ['today', 'last24Hours', 'last7Days'] as const
+const granularityUnits = ['day', 'hour'] as const
+
+// Follow the date picker's calendar-day contract for these same three shortcuts.
+function presetRange(preset: typeof datePresets[number]) {
+  if (preset === 'last24Hours') {
+    const { start, end } = getLast24HoursRangeDates()
+    return { startDate: start, endDate: end, preset }
+  }
+  const date = new Date()
+  const endDate = formatLocalDate(date)
+  if (preset === 'last7Days') date.setDate(date.getDate() - 6)
+  return { startDate: formatLocalDate(date), endDate, preset }
+}
+
 const defaultRange = getLast24HoursRangeDates()
 const startDate = ref(defaultRange.start)
 const endDate = ref(defaultRange.end)
 const granularity = ref<'day' | 'hour'>(getGranularityForRange(startDate.value, endDate.value))
+
+const activePreset = computed(() => datePresets.find(preset => {
+  const range = presetRange(preset)
+  return startDate.value === range.startDate && endDate.value === range.endDate
+}))
 
 const modelDistributionMetric = ref<DistributionMetric>('tokens')
 const groupDistributionMetric = ref<DistributionMetric>('tokens')

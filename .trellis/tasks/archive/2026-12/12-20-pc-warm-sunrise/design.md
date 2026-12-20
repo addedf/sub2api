@@ -1,0 +1,5 @@
+# Confirmed direction
+
+The user selected A, [geekMus/sub2api-web-simple-theme](https://github.com/geekMus/sub2api-web-simple-theme). Apply its Simple Theme layout and component hierarchy to PC user pages. Retain the established mobile palette (warm canvas, coral default, blue and pink secondary colors, dark variant) and personalized themes. Keep existing site branding, auth, billing, customer controls, feature flags, routes, custom content, admin and observer management, and standalone mobile behavior. Apply via the existing Vue stack instead of swapping backend contracts.
+
+Use a desktop-only body.simple-desktop class, including overlays. Shared tokens: --signal-bg, --signal-surface, --signal-line, --signal-muted, --signal-text, --signal-accent, --simple-soft, --simple-shadow. Style the public home/auth, floating shell, grouped nav, dashboard, keys, usage, billing and other customer surfaces. Narrow screens continue to use existing layout. Keep the current public authentication and mobile configuration.

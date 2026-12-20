@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { computed, nextTick } from 'vue'
+import * as desktop from '@/composables/useSimpleDesktop'
 
 import { apiClient } from '@/api/client'
 import { listMyErrorRequests as requestUserErrors } from '@/api/usage'
@@ -249,6 +250,35 @@ describe('user UsageView', () => {
     listMyErrorRequests.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20, pages: 0 })
     list.mockResolvedValue({ items: [{ id: 1, name: 'demo-key' }], total: 1, page: 1, page_size: 100, pages: 1 })
     getAvailable.mockResolvedValue([{ id: 1, name: 'default' }])
+  })
+
+  it('updates the shared date filters and chart granularity from desktop shortcuts', async () => {
+    const mode = vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValue(computed(() => true))
+    const wrapper = mountUsageView()
+    try {
+      await flushPromises()
+      const ranges = wrapper.get('[aria-label="Time range"]').findAll('button')
+      const units = wrapper.get('[aria-label="Granularity"]').findAll('button')
+      await ranges[2].trigger('click')
+      await flushPromises()
+      expect(ranges[2].attributes('aria-pressed')).toBe('true')
+      const { start_date, end_date } = query.mock.calls.at(-1)![0]
+      expect(Date.parse(end_date) - Date.parse(start_date)).toBe(6 * 86400000)
+      expect(getStats).toHaveBeenLastCalledWith(expect.objectContaining({ start_date, end_date }))
+      expect(units[0].attributes('aria-pressed')).toBe('true')
+      await units[1].trigger('click')
+      await flushPromises()
+      expect(getDashboardSnapshotV2).toHaveBeenLastCalledWith(expect.objectContaining({ granularity: 'hour' }))
+      await ranges[0].trigger('click')
+      await flushPromises()
+      const today = query.mock.calls.at(-1)![0]
+      expect(today.start_date).toBe(today.end_date)
+      await wrapper.get('#usage-help-title button').trigger('click')
+      expect(wrapper.get('.usage-help').text()).toContain('usage.troubleshooting.billing')
+    } finally {
+      wrapper.unmount()
+      mode.mockRestore()
+    }
   })
 
   it('selects HTTP200 transport errors through the actual error-tab controls and submits both API filters', async () => {

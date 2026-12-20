@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import * as desktop from '@/composables/useSimpleDesktop'
 import { createPinia } from 'pinia'
 
 import type { ApiKey, ApiKeyConcurrencySnapshot, Group } from '@/types'
@@ -385,6 +386,58 @@ describe('user KeysView column settings', () => {
     getAvailableGroups.mockResolvedValue([])
     getUserGroupRates.mockResolvedValue({})
     isCurrentStep.mockReturnValue(false)
+  })
+
+  it('keeps key actions, masking and selection when switching desktop views', async () => {
+    const wide = ref(true)
+    vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValue(computed(() => wide.value))
+    const key = 'sk-demo-private-material-9876'
+    setKeys({ ...createApiKey(), key }, { ...createApiKey(), id: 2, key: '', name: 'managed-key' })
+    const wrapper = await mountView()
+    const cards = wrapper.findAll('.key-card')
+    expect(cards).toHaveLength(2)
+    expect(cards[0].get('.key-card-id').text()).toBe('#1')
+    expect(cards[0].get('.key-metric-last_used_ip').text()).toContain('Last Used IP')
+    expect(wrapper.html()).not.toContain(key)
+    expect(cards[0].get('code').text()).toBe('sk-dem...9876')
+    await cards[0].get('.key-card-code button').trigger('click')
+    expect(copyToClipboard).toHaveBeenCalledWith(key, 'keys.copied')
+    expect(cards[0].find('.key-group-control').exists()).toBe(true)
+    expect(cards[1].find('.key-row-actions').exists()).toBe(false)
+    expect(cards[1].get('input[type=checkbox]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('.keys-toolbar input[type=checkbox]').setValue(true)
+    expect(wrapper.findAll('.key-card-selected')).toHaveLength(1)
+    expect(wrapper.find('[data-test="bulk-edit-keys"]').exists()).toBe(true)
+    await getButtonByText(wrapper, 'keys.tableView').trigger('click')
+    expect(wrapper.find('.key-cards').exists()).toBe(false)
+    expect(visibleColumnKeys(wrapper)).not.toContain('last_used_ip')
+    expect(wrapper.getComponent(DataTableStub).props('selectedKeys')).toEqual([1])
+    expect(localStorage.getItem('api-key-desktop-view')).toBe('table')
+    await getButtonByText(wrapper, 'keys.cardsView').trigger('click')
+    expect(wrapper.findAll('.key-card-selected')).toHaveLength(1)
+    expect(listKeys).toHaveBeenCalledTimes(1)
+
+    await wrapper.get('.key-card-sort button').trigger('click')
+    await flushPromises()
+    expect(listKeys.mock.calls.at(-1)?.[2]).toMatchObject({ sort_by: 'usage', sort_order: 'asc' })
+    expect(wrapper.find('.key-card-selected').exists()).toBe(false)
+    wide.value = false
+    await nextTick()
+    expect(wrapper.find('.customer-segments').exists()).toBe(false)
+    expect(visibleColumnKeys(wrapper)).toContain('key')
+  })
+
+  it('uses the existing column menu and edit dialog from desktop cards', async () => {
+    vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValue(computed(() => true))
+    localStorage.setItem('api-key-hidden-columns', JSON.stringify(['group']))
+    const wrapper = await mountView()
+    expect(wrapper.find('.key-group-control').exists()).toBe(false)
+    await wrapper.get('.key-columns-toggle').trigger('click')
+    await getButtonByText(wrapper, 'API Key').trigger('click')
+    expect(wrapper.find('.key-card-code').exists()).toBe(false)
+    await wrapper.get('.key-card button[title="common.edit"]').trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
   })
 
   it('returns from the existing create form to the hub with only the created ID', async () => {

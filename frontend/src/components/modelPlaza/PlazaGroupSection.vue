@@ -1,7 +1,9 @@
 <template>
   <section
-    class="overflow-hidden rounded-2xl border bg-white shadow-card dark:bg-dark-800/50"
-    :class="[platformBorderStrongClass(group.platform)]"
+    :class="cards ? 'plaza-card-group' : [
+      'overflow-hidden rounded-2xl border bg-white shadow-card dark:bg-dark-800/50',
+      platformBorderStrongClass(group.platform)
+    ]"
   >
     <!-- 分组头部:名称/平台/倍率徽章/专属/订阅徽章 + 描述 -->
     <header class="border-b border-gray-100 px-5 py-4 dark:border-dark-700/60">
@@ -31,6 +33,10 @@
         >
           {{ t('modelPlaza.badges.subscription') }}
         </span>
+        <template v-if="cards">
+          <span class="text-xs text-gray-500">{{ group.models.length }}</span>
+          <span class="flex-1 border-t border-gray-200 dark:border-dark-700"></span>
+        </template>
       </div>
       <p v-if="group.description" class="mt-2 text-sm text-gray-500 dark:text-dark-400">
         {{ group.description }}
@@ -56,6 +62,7 @@
       <PlazaModelPricingTable
         v-if="group.models.length > 0"
         :models="group.models"
+        :cards="cards"
         :price-display="priceDisplay"
         :platform="group.platform"
         :rate-multiplier="group.rate_multiplier"
@@ -66,6 +73,7 @@
         :video-rate-multiplier="group.video_rate_multiplier"
         :peak-window="peakWindow"
         :peak-rate-multiplier="group.peak_rate_multiplier"
+        @details="$emit('details', $event)"
       />
       <p v-else class="px-5 py-4 text-center text-sm text-gray-400 dark:text-dark-500">
         {{ t('modelPlaza.detail.noModels') }}
@@ -80,7 +88,7 @@ import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import GroupBadge from '@/components/common/GroupBadge.vue'
 import PlazaModelPricingTable from './PlazaModelPricingTable.vue'
-import type { ModelPlazaGroup } from '@/api/modelPlaza'
+import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import type { PlazaPriceDisplay } from '@/utils/plazaCurrency'
 import type { GroupPlatform, SubscriptionType } from '@/types'
 import { platformBorderStrongClass } from '@/utils/platformColors'
@@ -89,9 +97,11 @@ import { useAppStore } from '@/stores/app'
 
 const props = defineProps<{
   group: ModelPlazaGroup
+  cards?: boolean
   priceDisplay?: PlazaPriceDisplay
 }>()
 
+defineEmits<{ details: [model: PlazaModel] }>()
 const { t } = useI18n()
 const appStore = useAppStore()
 
@@ -124,3 +134,8 @@ const longContextNote = computed(() => {
   return hasOfficialLadder ? t('modelPlaza.detail.longContextDisabledNote') : ''
 })
 </script>
+
+<style scoped>
+.plaza-card-group > header { padding: 0 0 12px; border: 0; overflow-wrap: anywhere; }
+.plaza-card-group > header p { font-size: 12px; }
+</style>

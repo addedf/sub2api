@@ -5,6 +5,9 @@ export default {
   },
   // Home Page
   home: {
+    backToHome: 'Back to home',
+    palette: 'Color',
+    gateway: 'Multi-model AI gateway',
     viewOnGithub: 'View on GitHub',
     viewDocs: 'View Documentation',
     docs: 'Docs',

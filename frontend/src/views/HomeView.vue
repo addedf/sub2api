@@ -14,7 +14,7 @@
 
   <!-- Compact Home Page -->
   <div
-    v-else-if="compactHomeEnabled"
+    v-else-if="compactHomeEnabled && !simpleDesktop"
     data-testid="compact-home"
     class="flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-dark-950 dark:text-white"
   >
@@ -93,10 +93,12 @@
   <!-- Default Home Page -->
   <div
     v-else
-    class="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-gray-50 via-primary-50/30 to-gray-100 dark:from-dark-950 dark:via-dark-900 dark:to-dark-950"
+    class="relative flex min-h-screen flex-col overflow-hidden"
+    :class="simpleDesktop ? 'simple-home' : 'bg-gradient-to-br from-gray-50 via-primary-50/30 to-gray-100 dark:from-dark-950 dark:via-dark-900 dark:to-dark-950'"
+    :data-testid="compactHomeEnabled ? 'compact-home' : undefined"
   >
     <!-- Background Decorations -->
-    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+    <div v-if="!simpleDesktop" class="pointer-events-none absolute inset-0 overflow-hidden">
       <div
         class="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-primary-400/20 blur-3xl"
       ></div>
@@ -115,7 +117,20 @@
     </div>
 
     <!-- Header -->
-    <header class="relative z-20 px-6 py-4">
+    <SimplePublicHeader v-if="simpleDesktop" :site-name="siteName" :site-logo="siteLogo">
+      <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer" class="hover:text-primary-600 dark:hover:text-primary-300">
+        {{ t('home.docs') }}
+      </a>
+      <router-link v-if="showModelPlazaEntry" to="/model-plaza" class="hover:text-primary-600 dark:hover:text-primary-300">
+        {{ t('nav.modelPlaza') }}
+      </router-link>
+      <template #action>
+        <router-link :to="isAuthenticated ? dashboardPath : '/login'" class="btn btn-primary home-action">
+          {{ isAuthenticated ? t('home.dashboard') : t('home.getStarted') }}
+        </router-link>
+      </template>
+    </SimplePublicHeader>
+    <header v-else class="relative z-20 px-6 py-4">
       <nav class="mx-auto flex max-w-6xl items-center justify-between">
         <!-- Logo -->
         <div class="flex items-center">
@@ -200,10 +215,29 @@
     </header>
 
     <!-- Main Content -->
-    <main class="relative z-10 flex-1 px-6 py-16">
+    <main class="relative z-10 flex-1 px-6" :class="{ 'py-16': !simpleDesktop }">
       <div class="mx-auto max-w-6xl">
-        <!-- Hero Section - Left/Right Layout -->
-        <div class="mb-12 flex flex-col items-center justify-between gap-12 lg:flex-row lg:gap-16">
+        <section v-if="simpleDesktop" class="desktop-hero" :class="{ 'desktop-hero-compact': compactHomeEnabled }">
+          <div class="min-w-0">
+            <span v-if="!compactHomeEnabled" class="gateway-label">{{ t('home.gateway') }}</span>
+            <h1>{{ siteName }}</h1>
+            <p v-if="!compactHomeEnabled" class="hero-title">{{ t('home.heroSubtitle') }}</p>
+            <p class="hero-copy">{{ appStore.cachedPublicSettings?.site_subtitle || t('home.heroDescription') }}</p>
+            <router-link :to="isAuthenticated ? dashboardPath : '/login'" class="btn btn-primary home-action">
+              {{ isAuthenticated ? t('home.goToDashboard') : t('home.getStarted') }}
+            </router-link>
+          </div>
+          <ol v-if="!compactHomeEnabled" class="gateway-features">
+            <li v-for="(tag, index) in ['subscriptionToApi', 'stickySession', 'realtimeBilling']" :key="tag">
+              <span aria-hidden="true">0{{ index + 1 }}</span>
+              {{ t(`home.tags.${tag}`) }}
+            </li>
+          </ol>
+          <a v-if="!compactHomeEnabled" href="#features" class="features-link" :aria-label="t('common.more')">
+            <Icon name="arrowDown" size="sm" />
+          </a>
+        </section>
+        <div v-else class="mb-12 flex flex-col items-center justify-between gap-12 lg:flex-row lg:gap-16">
           <!-- Left: Text Content -->
           <div class="flex-1 text-center lg:text-left">
             <h1
@@ -266,7 +300,7 @@
         </div>
 
         <!-- Feature Tags - Centered -->
-        <div class="mb-12 flex flex-wrap items-center justify-center gap-4 md:gap-6">
+        <div v-if="!simpleDesktop" class="mb-12 flex flex-wrap items-center justify-center gap-4 md:gap-6">
           <div
             class="inline-flex items-center gap-2.5 rounded-full border border-gray-200/50 bg-white/80 px-5 py-2.5 shadow-sm backdrop-blur-sm dark:border-dark-700/50 dark:bg-dark-800/80"
           >
@@ -294,7 +328,7 @@
         </div>
 
         <!-- Features Grid -->
-        <div class="mb-12 grid gap-6 md:grid-cols-3">
+        <div v-if="!compactHomeEnabled" id="features" class="mb-12 grid gap-6 md:grid-cols-3">
           <!-- Feature 1: Unified Gateway -->
           <div
             class="group rounded-2xl border border-gray-200/50 bg-white/60 p-6 backdrop-blur-sm transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10 dark:border-dark-700/50 dark:bg-dark-800/60"
@@ -372,7 +406,7 @@
         </div>
 
         <!-- Supported Providers -->
-        <div class="mb-8 text-center">
+        <div v-if="!compactHomeEnabled" class="mb-8 text-center">
           <h2 class="mb-3 text-2xl font-bold text-gray-900 dark:text-white">
             {{ t('home.providers.title') }}
           </h2>
@@ -381,7 +415,7 @@
           </p>
         </div>
 
-        <div class="mb-16 flex flex-wrap items-center justify-center gap-4">
+        <div v-if="!compactHomeEnabled" class="mb-16 flex flex-wrap items-center justify-center gap-4">
           <!-- Claude - Supported -->
           <div
             class="flex items-center gap-2 rounded-xl border border-primary-200 bg-white/60 px-5 py-3 ring-1 ring-primary-500/20 backdrop-blur-sm dark:border-primary-800 dark:bg-dark-800/60"
@@ -469,7 +503,7 @@
         <p class="text-sm text-gray-500 dark:text-dark-400">
           &copy; {{ currentYear }} {{ siteName }}. {{ t('home.footer.allRightsReserved') }}
         </p>
-        <div class="flex items-center gap-4">
+        <div v-if="!compactHomeEnabled" class="flex items-center gap-4">
           <a
             v-if="docUrl"
             :href="docUrl"
@@ -494,8 +528,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
+import { useSiteColorMode } from '@/composables/useSiteTheme'
+import SimplePublicHeader from '@/components/layout/SimplePublicHeader.vue'
 import { useAuthStore, useAppStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -503,6 +540,7 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 
 const { t } = useI18n()
+const simpleDesktop = useSimpleDesktop()
 
 const authStore = useAuthStore()
 const appStore = useAppStore()
@@ -524,7 +562,7 @@ const isHomeContentUrl = computed(() => {
 })
 
 // Theme
-const isDark = ref(document.documentElement.classList.contains('dark'))
+const { isDark, toggle: toggleTheme } = useSiteColorMode()
 
 // GitHub URL
 const githubUrl = 'https://github.com/Wei-Shaw/sub2api'
@@ -548,28 +586,7 @@ const userInitial = computed(() => {
 // Current year for footer
 const currentYear = computed(() => new Date().getFullYear())
 
-// Toggle theme
-function toggleTheme() {
-  isDark.value = !isDark.value
-  document.documentElement.classList.toggle('dark', isDark.value)
-  localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
-}
-
-// Initialize theme
-function initTheme() {
-  const savedTheme = localStorage.getItem('theme')
-  if (
-    savedTheme === 'dark' ||
-    (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  ) {
-    isDark.value = true
-    document.documentElement.classList.add('dark')
-  }
-}
-
 onMounted(() => {
-  initTheme()
-
   // Check auth state
   authStore.checkAuth()
 
@@ -581,6 +598,114 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.simple-home {
+  color: var(--signal-text);
+  background: var(--signal-surface);
+}
+.simple-home::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  pointer-events: none;
+  --fine: color-mix(in srgb, var(--signal-text) 7%, transparent);
+  --major: color-mix(in srgb, var(--signal-text) 10%, transparent);
+  background:
+    linear-gradient(90deg, var(--fine) 1px, transparent 1px) center / 32px 32px,
+    linear-gradient(var(--fine) 1px, transparent 1px) center / 32px 32px,
+    linear-gradient(90deg, var(--major) 1px, transparent 1px) center / 160px 160px,
+    linear-gradient(var(--major) 1px, transparent 1px) center / 160px 160px,
+    radial-gradient(ellipse 30% 64% at 12% 50%, rgb(var(--c-primary-400) / 19%), transparent),
+    radial-gradient(ellipse 35% 46% at 87% 48%, rgb(var(--c-primary-300) / 15%), transparent);
+  mask-image: linear-gradient(black 60%, transparent);
+}
+.simple-home .home-action {
+  min-height: 36px;
+  padding: 7px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.desktop-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4rem;
+  width: min(1112px, calc(100vw - 5rem));
+  min-height: calc(100vh - 60px);
+  margin: 0 auto;
+  padding: 80px 0 96px;
+  overflow-wrap: anywhere;
+}
+.desktop-hero-compact { justify-content: center; text-align: center; min-height: calc(100vh - 146px); }
+.desktop-hero-compact .hero-copy { margin-inline: auto; }
+.gateway-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: var(--signal-accent);
+  font-size: 13px;
+  letter-spacing: .16em;
+}
+.gateway-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgb(var(--c-primary-500) / 18%);
+}
+.desktop-hero h1 { font-size: clamp(56px, 5.6vw, 68px); line-height: 1.05; font-weight: 750; letter-spacing: -.045em; }
+.hero-title {
+  margin-top: 8px;
+  font-size: clamp(32px, 3.4vw, 40px);
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--signal-accent);
+  letter-spacing: -.02em;
+}
+.hero-copy {
+  max-width: 490px;
+  margin: 20px 0 26px;
+  color: var(--signal-muted);
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.desktop-hero .home-action { min-height: 44px; padding-inline: 24px; }
+.gateway-features {
+  flex: 0 0 260px;
+  align-self: center;
+  margin-top: 76px;
+  font-size: 14px;
+  color: var(--signal-muted);
+}
+.gateway-features li {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-block: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--signal-text) 15%, transparent);
+}
+.gateway-features span { color: var(--signal-accent); font: 600 23px/1.4 ui-monospace, monospace; }
+.features-link {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 32px;
+  left: calc(50% - 21px);
+  height: 42px;
+  width: 42px;
+  border: 1px solid var(--signal-line);
+  border-radius: 50%;
+  color: var(--signal-muted);
+}
+.features-link:hover { color: var(--signal-accent); border-color: currentColor; }
+.simple-home #features { scroll-margin-top: 40px; margin-top: 24px; }
+.simple-home #features > div { box-shadow: var(--simple-shadow); border-color: var(--signal-line); }
+
+
 /* Terminal Container */
 .terminal-container {
   position: relative;

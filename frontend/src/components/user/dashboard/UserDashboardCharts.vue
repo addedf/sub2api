@@ -1,13 +1,18 @@
 <template>
   <section class="signal-charts" data-signal-charts>
     <div class="signal-chart-toolbar">
+      <h2 v-if="desktop">{{ t('dashboard.modelDistribution') }}</h2>
       <div class="signal-date-control">
         <span>{{ t('dashboard.timeRange') }}</span>
         <DateRangePicker :show-last24-hours="false" :start-date="startDate" :end-date="endDate" @update:startDate="$emit('update:startDate', $event)" @update:endDate="$emit('update:endDate', $event)" @change="$emit('dateRangeChange', $event)" />
       </div>
       <div class="signal-chart-actions">
-        <label for="signal-dashboard-granularity">{{ t('dashboard.granularity') }}</label>
-        <Select id="signal-dashboard-granularity" :aria-label="t('dashboard.granularity')" class="signal-granularity" :model-value="granularity" :options="[{value:'day', label:t('dashboard.day')}, {value:'hour', label:t('dashboard.hour')}]" @update:model-value="$emit('update:granularity', $event)" @change="$emit('granularityChange')" />
+        <div v-if="desktop" class="customer-segments" role="group" :aria-label="t('dashboard.granularity')">
+          <button v-for="unit in ['day', 'hour']" :key="unit" type="button" :aria-pressed="granularity === unit"
+            @click="$emit('update:granularity', unit)">{{ t('dashboard.' + unit) }}</button>
+        </div>
+        <label v-else for="signal-dashboard-granularity">{{ t('dashboard.granularity') }}</label>
+        <Select v-if="!desktop" id="signal-dashboard-granularity" :aria-label="t('dashboard.granularity')" class="signal-granularity" :model-value="granularity" :options="[{value:'day', label:t('dashboard.day')}, {value:'hour', label:t('dashboard.hour')}]" @update:model-value="$emit('update:granularity', $event)" @change="$emit('granularityChange')" />
         <button class="signal-refresh" :disabled="loading" :title="t('common.refresh')" :aria-label="t('common.refresh')" @click="$emit('refresh')">
           <Icon name="refresh" size="md" />
         </button>
@@ -18,7 +23,7 @@
         <TokenUsageTrend :trend-data="trend" :loading="loading" :animation-duration="reducedMotion ? 0 : 180" />
       </div>
       <section class="signal-distribution" :aria-label="t('dashboard.modelDistribution')">
-        <h2>{{ t('dashboard.modelDistribution') }}</h2>
+        <h2 v-if="!desktop">{{ t('dashboard.modelDistribution') }}</h2>
         <div v-if="loading" class="signal-chart-overlay"><LoadingSpinner size="md" /></div>
         <div v-if="models.length" class="signal-distribution-body">
           <div class="signal-doughnut">
@@ -37,8 +42,8 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="model in models" :key="model.model">
-                  <td class="signal-model-name" :title="model.model">{{ model.model }}</td>
+                <tr v-for="(model, index) in models" :key="model.model">
+                  <td class="signal-model-name" :title="model.model"><span v-if="desktop" class="series-dot" :style="{ backgroundColor: chartColors.series[index % chartColors.series.length] }"></span>{{ model.model }}</td>
                   <td>{{ formatNumber(model.requests) }}</td>
                   <td>{{ formatTokens(model.total_tokens) }}</td>
                   <td class="signal-model-cost">${{ formatCost(model.actual_cost) }}</td>
@@ -56,6 +61,7 @@
 
 <script setup lang="ts">
 import './signal-dashboard.css'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { computed } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { useThemeChartColors } from '@/composables/useThemeChartColors'
@@ -75,6 +81,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ArcEleme
 const props = defineProps<{ loading: boolean, startDate: string, endDate: string, granularity: string, trend: TrendDataPoint[], models: ModelStat[] }>()
 defineEmits(['update:startDate', 'update:endDate', 'update:granularity', 'dateRangeChange', 'granularityChange', 'refresh'])
 const { t } = useI18n()
+const desktop = useSimpleDesktop()
 const preferredMotion = usePreferredReducedMotion()
 const chartColors = useThemeChartColors()
 const reducedMotion = computed(() => preferredMotion.value === 'reduce')

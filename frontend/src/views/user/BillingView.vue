@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
-    <div class="mx-auto max-w-5xl space-y-8 py-2 sm:py-5" data-testid="billing-page">
-      <div class="flex items-center gap-2">
+    <div class="billing-workspace mx-auto max-w-5xl space-y-8 py-2 sm:py-5" data-testid="billing-page">
+      <div v-if="!simpleDesktop" class="flex items-center gap-2">
         <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ t('billing.title') }}</h1>
         <NewFeatureBadge v-if="authStore.isAdmin" :notice-id="NEW_FEATURE_NOTICES.customerBilling" :user-id="authStore.user?.id" />
       </div>
@@ -13,14 +13,14 @@
             <RouterLink class="text-sm text-gray-500 hover:text-primary-600 dark:text-dark-300" to="/usage">{{ t('billing.usage') }}</RouterLink>
           </header>
           <div class="card overflow-hidden">
-            <div class="p-5 sm:p-6">
+            <div class="billing-summary p-5 sm:p-6">
               <div class="flex flex-wrap items-start justify-between gap-5">
                 <div>
                   <h3 class="font-semibold text-gray-900 dark:text-white">{{ t('billing.balance') }}</h3>
                   <p class="mt-2 text-sm text-gray-500 dark:text-dark-300">{{ t('billing.description') }}</p>
                 </div>
                 <div class="min-w-0 sm:text-right">
-                  <p class="break-words font-mono text-3xl font-semibold tracking-tight text-gray-900 dark:text-white sm:text-4xl" data-testid="billing-balance">{{ balance }}</p>
+                  <p class="billing-amount break-words font-mono text-3xl font-semibold tracking-tight text-gray-900 dark:text-white sm:text-4xl" data-testid="billing-balance">{{ balance }}</p>
                   <p class="mt-2 text-sm text-gray-500 dark:text-dark-300">{{ t('billing.todayCost') }} <span class="font-mono tabular-nums" data-testid="billing-today">{{ stats ? formatCost(stats.today_actual_cost) : '—' }}</span></p>
                 </div>
               </div>
@@ -28,7 +28,7 @@
                 <div class="flex gap-2"><dt>{{ t('billing.frozen') }}</dt><dd class="font-mono" data-testid="billing-frozen">{{ frozenBalance }}</dd></div>
                 <div class="flex gap-2"><dt>{{ t('billing.total') }}</dt><dd class="font-mono" data-testid="billing-total">{{ totalBalance }}</dd></div>
               </dl>
-              <div class="mt-6 border-t border-gray-100 pt-5 dark:border-dark-700">
+              <div class="billing-actions mt-6 border-t border-gray-100 pt-5 dark:border-dark-700">
                 <h3 class="mb-3 text-sm text-gray-500 dark:text-dark-300">{{ t('billing.actions') }}</h3>
                 <nav class="grid gap-3 sm:grid-cols-2" :aria-label="t('billing.actions')">
                   <RouterLink v-if="canRecharge" class="billing-option" to="/purchase?tab=recharge" data-testid="billing-recharge">
@@ -37,7 +37,7 @@
                     <Icon name="arrowRight" size="md" class="shrink-0 text-gray-400" />
                   </RouterLink>
                   <RouterLink class="billing-option" to="/billing?tab=redeem" data-testid="billing-redeem">
-                    <span class="billing-option-icon bg-purple-50 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400"><Icon name="gift" size="lg" /></span>
+                    <span class="billing-gift billing-option-icon bg-purple-50 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400"><Icon name="gift" size="lg" /></span>
                     <span class="min-w-0 flex-1"><span class="billing-option-title">{{ t('billing.redeemAction') }}</span><span class="billing-option-description">{{ t('billing.redeemHint') }}</span></span>
                     <Icon name="arrowRight" size="md" class="shrink-0 text-gray-400" />
                   </RouterLink>
@@ -59,7 +59,7 @@
           </div>
         </section>
         <section class="min-w-0" :aria-label="t('billing.records')">
-          <nav class="mb-5 flex flex-wrap gap-6 border-b border-gray-200 dark:border-dark-700" :aria-label="t('billing.records')">
+          <nav class="billing-tabs mb-5 flex flex-wrap gap-6 border-b border-gray-200 dark:border-dark-700" :aria-label="t('billing.records')">
             <RouterLink v-for="tab in tabs" :key="tab.key" class="border-b-2 pb-3 text-sm font-medium transition-colors" :class="activeTab === tab.key ? 'border-primary-600 text-gray-900 dark:border-primary-400 dark:text-white' : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'" :to="{ path: '/billing', query: { tab: tab.key } }" :aria-current="activeTab === tab.key ? 'page' : undefined" :data-testid="`billing-tab-${tab.key}`">{{ tab.label }}</RouterLink>
           </nav>
           <UserOrdersView v-if="activeTab === 'orders' && paymentEnabled" :key="`orders-${authStore.user?.id}`" embedded />
@@ -81,6 +81,7 @@ import Icon from '@/components/icons/Icon.vue'
 import NewFeatureBadge from '@/components/common/NewFeatureBadge.vue'
 import { NEW_FEATURE_NOTICES } from '@/constants/newFeatureNotices'
 import { useCustomerSummary } from '@/composables/useCustomerSummary'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 
 const UserOrdersView = defineAsyncComponent(() => import('./UserOrdersView.vue'))
@@ -88,6 +89,7 @@ const RedeemView = defineAsyncComponent(() => import('./RedeemView.vue'))
 const { t } = useI18n()
 const route = useRoute()
 const authStore = useAuthStore()
+const simpleDesktop = useSimpleDesktop()
 const appStore = useAppStore()
 const { stats, loading: summaryLoading, error: summaryError, refresh: refreshSummary } = useCustomerSummary()
 const paymentEnabled = computed(() => appStore.cachedPublicSettings?.payment_enabled === true)

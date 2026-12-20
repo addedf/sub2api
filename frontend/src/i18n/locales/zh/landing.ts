@@ -5,6 +5,9 @@ export default {
   },
   // Home Page
   home: {
+    backToHome: '返回首页',
+    palette: '配色',
+    gateway: '多模型 AI 网关',
     viewOnGithub: '在 GitHub 上查看',
     viewDocs: '查看文档',
     docs: '文档',

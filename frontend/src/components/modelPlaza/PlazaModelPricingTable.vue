@@ -1,5 +1,80 @@
 <template>
-  <div class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
+  <div v-if="cards" class="model-cards">
+    <article v-for="m in sortedModels" :key="m.platform + ':' + m.name">
+      <header class="flex items-start gap-2.5">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="platformBadgeLightClass(m.platform)">
+          <PlatformIcon :platform="m.platform as GroupPlatform" size="lg" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <h3 data-model-name class="font-mono text-sm font-semibold">{{ m.name }}</h3>
+          <div class="mt-1 flex flex-wrap gap-1 text-[11px]">
+            <span class="rounded-full px-2 py-0.5" :class="platformBadgeLightClass(m.platform)">{{ platformLabel(m.platform) }}</span>
+            <span class="rounded-full bg-gray-100 px-2 py-0.5 dark:bg-dark-700">
+              {{ billingMode(m) === BILLING_MODE_TOKEN ? t('availableChannels.pricing.billingModeToken') : billingModeLabel(m) }}
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="grid h-8 w-8 shrink-0 place-items-center"
+          :title="t('modelPlaza.table.copyModelId', { model: m.name })"
+          :aria-label="t('modelPlaza.table.copyModelId', { model: m.name })"
+          @click="copyToClipboard(m.name)"
+        >
+          <Icon name="copy" size="sm" />
+        </button>
+      </header>
+      <div class="price-summary">
+        <p class="mb-2 text-[11px] font-medium">
+          {{ t(requestRate(m) > 1 ? 'modelPlaza.table.paidPriceByRate' : 'modelPlaza.table.paidPrice') }} · {{ paidCurrencyLabel }}
+          {{ billingMode(m) === BILLING_MODE_TOKEN ? t('modelPlaza.table.unitPerMillion') : perUnitSuffix(m) }}
+        </p>
+        <p v-if="!m.pricing">{{ t('modelPlaza.detail.noPricing') }}</p>
+        <template v-else-if="billingMode(m) === BILLING_MODE_TOKEN">
+          <div class="price-pair"><span>{{ t('modelPlaza.table.input') }}</span><span>{{ t('modelPlaza.table.output') }}</span></div>
+          <template v-if="m.pricing.intervals?.length">
+            <div v-for="(tier, index) in tokenIntervals(m)" :key="index" :title="tierHint(m)">
+              <p class="mt-1 text-[11px]">{{ tierLabel(tier) }}</p>
+              <div class="price-pair">
+                <strong>{{ paidPerMillion(tier.input_price) }}</strong>
+                <strong>{{ paidPerMillion(tier.output_price) }}</strong>
+              </div>
+            </div>
+          </template>
+          <div v-else class="price-pair">
+            <strong>{{ paidPerMillion(m.pricing.input_price) }}</strong>
+            <strong>{{ paidPerMillion(m.pricing.output_price) }}</strong>
+          </div>
+          <div v-for="(period, index) in timePeriods(m)" :key="index" class="mt-1" :title="timePricingRowHint(m)">
+            <span v-if="m.time_pricing?.weekdays_only">{{ t('modelPlaza.table.timePricingWeekdays') }}</span>
+            {{ formatTimeWindow(period) }} · {{ t('modelPlaza.filters.rateLabel') }} {{ periodRate(period) }}×
+          </div>
+          <p v-if="(m.pricing.image_minimum_charge ?? 0) > 0" class="mt-1" :title="t('imageUsage.minimumHelp')">
+            {{ t('modelPlaza.currency.minimumCharge', { amount: formatPlazaPrice(m.pricing.image_minimum_charge, 1, 'credit', priceDisplay) }) }}
+          </p>
+        </template>
+        <template v-else-if="requestIntervals(m).length">
+          <div v-for="(tier, index) in requestIntervals(m)" :key="index" class="flex items-center justify-between gap-2">
+            {{ tierLabel(tier) }} <strong>{{ paidRequestPrice(m, tier.per_request_price) }}</strong>
+          </div>
+        </template>
+        <strong v-else>{{ paidRequestPrice(m, m.pricing.per_request_price) }}</strong>
+      </div>
+      <footer class="flex items-center justify-between gap-2">
+        <span>{{ t('modelPlaza.filters.rateLabel') }} · {{ requestRate(m) }}×</span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 font-semibold"
+          :aria-label="t('common.more') + ' · ' + m.name"
+          aria-haspopup="dialog"
+          @click="$emit('details', m)"
+        >
+          {{ t('common.more') }} <Icon name="chevronRight" size="xs" />
+        </button>
+      </footer>
+    </article>
+  </div>
+  <div v-else class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
     <table class="w-full min-w-[1000px] table-auto border-collapse text-sm tabular-nums">
       <colgroup>
         <col class="w-[25%]" />
@@ -353,6 +428,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PlatformIcon from '@/components/common/PlatformIcon.vue'
+import type { GroupPlatform } from '@/types'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { resolveIntervalPrices } from '@/utils/pricing'
@@ -382,6 +459,7 @@ function reasoningEffortMultipliers(model: PlazaModel): [string, number][] {
 const props = defineProps<{
   priceDisplay?: PlazaPriceDisplay
   models: PlazaModel[]
+  cards?: boolean
   /** 分组平台;实付分区底色随平台着色,未知平台回退品牌青。 */
   platform?: string
   /** 分组默认倍率。 */
@@ -403,6 +481,7 @@ const props = defineProps<{
   peakRateMultiplier?: number | null
 }>()
 
+defineEmits<{ details: [model: PlazaModel] }>()
 const { t } = useI18n()
 const { copyToClipboard } = useClipboard()
 
@@ -625,6 +704,41 @@ function trimZero(n: number): string {
 </script>
 
 <style scoped>
+.model-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(324px, 100%), 1fr));
+  gap: 16px;
+}
+.model-cards article {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 17px;
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid var(--signal-line);
+  box-shadow: var(--simple-shadow);
+  background: var(--signal-surface);
+  color: var(--signal-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.model-cards h3, .model-cards strong { color: var(--signal-text); }
+.model-cards button { border-radius: 8px; }
+.model-cards button:hover { color: var(--signal-accent); }
+.price-summary {
+  flex: 1;
+  padding: 13px 14px;
+  background: var(--simple-soft);
+  border-radius: 12px;
+  border: 1px solid var(--signal-line);
+}
+.price-summary strong { font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+.price-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.price-pair > :last-child { padding-left: 12px; border-left: 1px solid var(--signal-line); }
+
+
 /* 实付分区配色统一从 --plaza-accent(平台主色)派生,新增平台无需扩展样式 */
 .plaza-pricing-table {
   --pz-title: color-mix(in srgb, var(--plaza-accent) 88%, black);

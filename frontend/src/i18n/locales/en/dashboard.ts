@@ -91,6 +91,8 @@ export default {
     },
     allGroups: 'All Groups',
     allStatus: 'All Status',
+    cardsView: 'Cards',
+    tableView: 'Table',
     columnSettings: 'Column Settings',
     columnAlwaysVisible: 'This column is always visible',
     createKey: 'Create API Key',

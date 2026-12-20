@@ -3,6 +3,7 @@
        负责卡片外观并 overflow-hidden，本层接收 overflow-y-auto 才能在内容超高时滚动。 -->
   <div class="table-wrapper">
     <table
+      v-if="!simpleDesktop"
       data-testid="desktop-channels"
       class="!hidden w-full table-fixed border-collapse text-sm lg:!table"
     >
@@ -172,7 +173,10 @@
       </tbody>
     </table>
 
-    <div data-testid="mobile-channels" class="w-full min-w-0 overflow-x-hidden lg:hidden">
+    <div
+      :data-testid="simpleDesktop ? 'channel-cards' : 'mobile-channels'"
+      :class="simpleDesktop ? 'channel-cards' : 'w-full min-w-0 overflow-x-hidden lg:hidden'"
+    >
       <div v-if="loading" data-testid="mobile-loading" class="py-10 text-center">
         <Icon name="refresh" size="lg" class="inline-block animate-spin text-gray-400" />
       </div>
@@ -187,8 +191,15 @@
         class="border-b-2 border-gray-200 px-4 py-4 last:border-b-0 dark:border-dark-600"
       >
         <header class="mb-3 min-w-0">
+          <span v-if="simpleDesktop && channel.platforms.length === 1" class="channel-brand" :class="platformBadgeClass(channel.platforms[0].platform)">
+            <PlatformIcon :platform="channel.platforms[0].platform as GroupPlatform" size="md" />
+          </span>
           <h3 class="break-words text-sm font-semibold text-gray-900 dark:text-white">
             {{ channel.name }}
+            <span v-if="simpleDesktop && channel.platforms.length === 1"
+              class="ml-1 inline-flex rounded-md border px-2 align-middle text-[11px] font-medium"
+              :class="platformBadgeClass(channel.platforms[0].platform)"
+            >{{ platformLabel(channel.platforms[0].platform) }}</span>
           </h3>
           <p class="mt-1 break-words text-xs leading-5 text-gray-500 dark:text-gray-400">
             {{ channel.description || '-' }}
@@ -202,6 +213,7 @@
             class="min-w-0 py-3 first:pt-0 last:pb-0"
           >
             <span
+              v-if="!simpleDesktop || channel.platforms.length !== 1"
               :class="[
                 'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase',
                 platformBadgeClass(section.platform),
@@ -211,10 +223,11 @@
               {{ section.platform }}
             </span>
 
-            <dl class="mt-3 space-y-3">
+            <dl class="space-y-3" :class="{ 'mt-3': !simpleDesktop || channel.platforms.length !== 1 }">
               <div class="min-w-0">
                 <dt class="mb-1.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
                   {{ columns.groups }}
+                  <span v-if="simpleDesktop">{{ section.groups.length }}</span>
                 </dt>
                 <dd class="flex min-w-0 flex-col gap-2">
                   <div
@@ -294,6 +307,7 @@
               <div class="min-w-0">
                 <dt class="mb-1.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
                   {{ columns.supportedModels }}
+                  <span v-if="simpleDesktop">{{ section.supported_models.length }}</span>
                 </dt>
                 <dd class="flex min-w-0 flex-wrap gap-1">
                   <SupportedModelChip
@@ -320,6 +334,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
@@ -327,7 +342,7 @@ import GroupBadge from '@/components/common/GroupBadge.vue'
 import SupportedModelChip from './SupportedModelChip.vue'
 import type { UserAvailableChannel, UserAvailableGroup, UserChannelPlatformSection } from '@/api/channels'
 import type { GroupPlatform, SubscriptionType } from '@/types'
-import { platformBadgeClass } from '@/utils/platformColors'
+import { platformBadgeClass, platformLabel } from '@/utils/platformColors'
 import { useAppStore } from '@/stores/app'
 import { hasPeakRate as groupHasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
 
@@ -354,6 +369,7 @@ const props = defineProps<{
 void props.userGroupRates
 
 const { t } = useI18n()
+const simpleDesktop = useSimpleDesktop()
 
 function exclusiveGroups(section: UserChannelPlatformSection): UserAvailableGroup[] {
   return section.groups.filter((g) => g.is_exclusive)
@@ -377,3 +393,43 @@ function peakRateTitle(group: UserAvailableGroup): string {
   return t('common.peakRateTooltip', { window: peakRateLabel(group) }) + t('common.peakRateImageNote')
 }
 </script>
+
+<style scoped>
+.channel-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.channel-cards > div { grid-column: 1 / -1; }
+.channel-cards > section {
+  min-width: 0;
+  border: 1px solid var(--signal-line);
+  border-radius: 16px;
+  background: var(--signal-surface);
+  box-shadow: var(--simple-shadow);
+}
+.channel-cards header:has(.channel-brand) { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+.channel-brand {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border-width: 1px;
+  grid-row: 1 / span 2;
+}
+.channel-cards h3 { font-size: 16px; line-height: 1.25; }
+.channel-cards header :is(h3, p) { overflow-wrap: anywhere; }
+.channel-cards dt { display: flex; justify-content: space-between; font-weight: 600; color: var(--signal-muted); }
+.channel-cards dl > div + div { border-top: 1px solid var(--signal-line); padding-top: 12px; }
+.channel-cards dd :deep([tabindex="0"]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  color: var(--signal-muted);
+  border-color: var(--signal-line);
+  background: var(--signal-surface);
+}
+.channel-cards dd :deep([tabindex="0"]:hover) { color: var(--signal-accent); background: var(--simple-soft); }
+</style>

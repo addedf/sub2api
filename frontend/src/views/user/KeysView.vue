@@ -1,55 +1,151 @@
 <template>
   <AppLayout>
-    <TablePageLayout class="keys-page-layout">
+    <DefineKeyActions>
+      <div class="keys-actions flex justify-end gap-3">
+        <div v-if="desktop" class="customer-segments">
+          <button type="button" :aria-pressed="showCards" @click="viewMode = 'cards'">
+            <Icon name="grid" size="xs" />{{ t('keys.cardsView') }}
+          </button>
+          <button type="button" :aria-pressed="!showCards" @click="viewMode = 'table'">
+            <Icon name="menu" size="xs" />{{ t('keys.tableView') }}
+          </button>
+        </div>
+        <button
+          @click="refreshPage"
+          :disabled="loading || groupPricingLoading"
+          class="btn btn-secondary"
+          :title="t('common.refresh')"
+        >
+          <Icon name="refresh" size="md" :class="loading || groupPricingLoading ? 'animate-spin' : ''" />
+        </button>
+        <div class="relative" ref="columnDropdownRef">
+          <button
+            @click="showColumnDropdown = !showColumnDropdown"
+            class="key-columns-toggle btn btn-secondary px-2 md:px-3"
+            :title="t('keys.columnSettings')"
+            :aria-label="t('keys.columnSettings')"
+            :aria-expanded="showColumnDropdown"
+          >
+            <svg class="h-4 w-4 md:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+            <span class="hidden md:inline">{{ t('keys.columnSettings') }}</span>
+          </button>
+          <div
+            v-if="showColumnDropdown"
+            class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
+          >
+            <button
+              v-for="col in toggleableColumns"
+              :key="col.key"
+              @click="toggleColumn(col.key)"
+              class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
+            >
+              <span>{{ col.label }}</span>
+              <Icon
+                v-if="isColumnVisible(col.key)"
+                name="check"
+                size="sm"
+                class="text-primary-500"
+                :stroke-width="2"
+              />
+            </button>
+          </div>
+        </div>
+        <button @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
+          <Icon name="plus" size="md" class="mr-2" />
+          {{ t('keys.createKey') }}
+        </button>
+      </div>
+    </DefineKeyActions>
+
+    <TablePageLayout class="keys-page-layout" :class="{ 'keys-page-cards': showCards }">
       <template #filters>
         <div class="flex flex-col gap-3">
           <UserKeyRiskNotices />
-          <div class="flex flex-wrap items-center gap-3">
-            <SearchInput
-              v-model="filterSearch"
-              :placeholder="t('keys.searchPlaceholder')"
-              class="w-full sm:w-64"
-              @search="onFilterChange"
-            />
-            <Select
-              :model-value="filterGroupId"
-              class="w-40"
-              :options="groupFilterOptions"
-              @update:model-value="onGroupFilterChange"
-            />
-            <Select
-              :model-value="filterStatus"
-              class="w-40"
-              :options="statusFilterOptions"
-              @update:model-value="onStatusFilterChange"
-            />
-            <span v-if="appStore.cachedPublicSettings?.teams_enabled === true && !authStore.isSimpleMode" class="inline-flex items-center gap-2">
-              <RouterLink to="/teams?tab=keys" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-testid="team-keys-shortcut">
-                {{ t('teams.workspace.teamKeys') }} →
-              </RouterLink>
-              <NewFeatureBadge v-if="authStore.isAdmin" :notice-id="NEW_FEATURE_NOTICES.teamWorkspace" :user-id="authStore.user?.id" />
-            </span>
-            <div class="relative flex flex-wrap items-center gap-2" data-test="key-usage-date-range">
-              <span class="text-sm text-gray-600 dark:text-gray-300">{{ t('keys.usageDateRange') }}</span>
-              <DateRangePicker
-                class="key-usage-range-picker"
-                :start-date="usageStartDate"
-                :end-date="usageEndDate"
-                :show-last24-hours="false"
-                @change="onUsageDateRangeChange"
+          <div class="flex flex-wrap items-center gap-3" :class="{ 'keys-controls': desktop }">
+            <div class="keys-toolbar contents">
+              <label v-if="showCards" class="flex items-center gap-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4"
+                  :disabled="loading || !selectableIds.length"
+                  :checked="!!selectableIds.length && selectedIds.length === selectableIds.length"
+                  :indeterminate="selectedIds.length > 0 && selectedIds.length < selectableIds.length"
+                  @change="handleSelectionChange(($event.target as HTMLInputElement).checked ? selectableIds : [])"
+                />
+                {{ t('common.selectAll') }}
+                <span class="text-gray-500">{{ pagination.total }}</span>
+              </label>
+              <SearchInput
+                v-model="filterSearch"
+                :placeholder="t('keys.searchPlaceholder')"
+                class="w-full sm:w-64"
+                @search="onFilterChange"
               />
-              <NewFeatureBadge
-                v-if="authStore.isAdmin"
-                :notice-id="NEW_FEATURE_NOTICES.apiKeyUsageDateRange"
-                :user-id="authStore.user?.id"
+              <Select
+                :model-value="filterGroupId"
+                class="w-40"
+                :aria-label="t('keys.group')"
+                :options="groupFilterOptions"
+                @update:model-value="onGroupFilterChange"
+              />
+              <Select
+                :model-value="filterStatus"
+                class="w-40"
+                :aria-label="t('common.status')"
+                :options="statusFilterOptions"
+                @update:model-value="onStatusFilterChange"
+              />
+              <div v-if="showCards" class="key-card-sort flex items-center gap-1">
+                <Select
+                  class="w-32"
+                  :model-value="sortState.sort_by"
+                  :options="cardSortOptions"
+                  :aria-label="t('common.sort')"
+                  @update:model-value="handleSort(String($event), 'desc')"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  :aria-label="sortState.sort_order === 'asc' ? t('common.sortDescending') : t('common.sortAscending')"
+                  @click="handleSort(sortState.sort_by, sortState.sort_order === 'asc' ? 'desc' : 'asc')"
+                >
+                  <Icon :name="sortState.sort_order === 'asc' ? 'arrowUp' : 'arrowDown'" size="sm" />
+                </button>
+              </div>
+              <KeyActions v-if="desktop" />
+            </div>
+            <div class="keys-context contents">
+              <span v-if="appStore.cachedPublicSettings?.teams_enabled === true && !authStore.isSimpleMode" class="inline-flex items-center gap-2">
+                <RouterLink to="/teams?tab=keys" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-testid="team-keys-shortcut">
+                  {{ t('teams.workspace.teamKeys') }} →
+                </RouterLink>
+                <NewFeatureBadge v-if="authStore.isAdmin" :notice-id="NEW_FEATURE_NOTICES.teamWorkspace" :user-id="authStore.user?.id" />
+              </span>
+              <div class="relative flex flex-wrap items-center gap-2" data-test="key-usage-date-range">
+                <span class="text-sm text-gray-600 dark:text-gray-300">{{ t('keys.usageDateRange') }}</span>
+                <DateRangePicker
+                  class="key-usage-range-picker"
+                  :start-date="usageStartDate"
+                  :end-date="usageEndDate"
+                  :show-last24-hours="false"
+                  @change="onUsageDateRangeChange"
+                />
+                <NewFeatureBadge
+                  v-if="authStore.isAdmin"
+                  :notice-id="NEW_FEATURE_NOTICES.apiKeyUsageDateRange"
+                  :user-id="authStore.user?.id"
+                />
+              </div>
+              <EndpointPopover
+                v-if="publicSettings?.api_base_url || (publicSettings?.custom_endpoints?.length ?? 0) > 0"
+                class="keys-endpoints" :class="{ 'w-full': !desktop }"
+                :api-base-url="publicSettings?.api_base_url || ''"
+                :custom-endpoints="publicSettings?.custom_endpoints || []"
               />
             </div>
           </div>
-          <EndpointPopover
-            v-if="publicSettings?.api_base_url || (publicSettings?.custom_endpoints?.length ?? 0) > 0"
-            :api-base-url="publicSettings?.api_base_url || ''"
-            :custom-endpoints="publicSettings?.custom_endpoints || []"
-          />
           <div v-if="selectedIds.length" class="flex flex-wrap items-center gap-3 text-sm">
             <span class="text-gray-600 dark:text-gray-300">
               {{ t('keys.bulkEdit.selectedCount', { count: selectedIds.length }) }}
@@ -69,57 +165,11 @@
         </div>
       </template>
 
-      <template #actions>
-        <div class="flex justify-end gap-3">
-          <button
-            @click="refreshPage"
-            :disabled="loading || groupPricingLoading"
-            class="btn btn-secondary"
-            :title="t('common.refresh')"
-          >
-            <Icon name="refresh" size="md" :class="loading || groupPricingLoading ? 'animate-spin' : ''" />
-          </button>
-          <div class="relative" ref="columnDropdownRef">
-            <button
-              @click="showColumnDropdown = !showColumnDropdown"
-              class="btn btn-secondary px-2 md:px-3"
-              :title="t('keys.columnSettings')"
-            >
-              <svg class="h-4 w-4 md:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
-              </svg>
-              <span class="hidden md:inline">{{ t('keys.columnSettings') }}</span>
-            </button>
-            <div
-              v-if="showColumnDropdown"
-              class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
-            >
-              <button
-                v-for="col in toggleableColumns"
-                :key="col.key"
-                @click="toggleColumn(col.key)"
-                class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
-              >
-                <span>{{ col.label }}</span>
-                <Icon
-                  v-if="isColumnVisible(col.key)"
-                  name="check"
-                  size="sm"
-                  class="text-primary-500"
-                  :stroke-width="2"
-                />
-              </button>
-            </div>
-          </div>
-          <button @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
-            <Icon name="plus" size="md" class="mr-2" />
-            {{ t('keys.createKey') }}
-          </button>
-        </div>
-      </template>
+      <template v-if="!desktop" #actions><KeyActions /></template>
 
       <template #table>
-        <DataTable
+        <component
+          :is="showCards ? KeyCards : DataTable"
           :columns="columns"
           :data="apiKeys"
           :loading="loading"
@@ -129,8 +179,8 @@
           :selection-label="(key: ApiKey) => t('keys.bulkEdit.selectKey', { name: key.name })"
           @update:selected-keys="handleSelectionChange"
           :server-side-sort="true"
-          default-sort-key="usage"
-          default-sort-order="desc"
+          :default-sort-key="sortState.sort_by"
+          :default-sort-order="sortState.sort_order"
           @sort="handleSort"
         >
           <template #cell-id="{ value }">
@@ -141,7 +191,7 @@
             <span v-if="!value">{{ t('apps.managed') }}</span>
             <div v-else class="flex items-center gap-2">
               <code class="code text-xs">
-                {{ maskApiKey(value) }}
+                {{ value.length <= 4 ? '***' : maskApiKey(value) }}
               </code>
               <button
                 @click="copyToClipboard(value, row.id)"
@@ -300,7 +350,7 @@
                 <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
               <!-- Quota progress (if quota is set) -->
-              <div v-if="row.quota > 0" class="mt-1.5">
+              <div v-if="row.quota > 0" class="key-quota mt-1.5">
                 <div class="flex items-center gap-1.5">
                   <span class="key-usage-label text-gray-500 dark:text-gray-400">{{ t('keys.quota') }}:</span>
                   <div :class="[
@@ -325,6 +375,10 @@
                     :style="{ width: Math.min((row.quota_used / row.quota) * 100, 100) + '%' }"
                   />
                 </div>
+              </div>
+              <div v-else-if="showCards" class="key-quota">
+                <span class="key-usage-label text-gray-500 dark:text-gray-400">{{ t('keys.quota') }}</span>
+                <p class="font-medium">{{ t('dashboard.platformQuota.noLimit') }}</p>
               </div>
             </div>
           </template>
@@ -426,6 +480,7 @@
                 {{ t('keys.resetUsage') }}
               </button>
             </div>
+            <span v-else-if="showCards" class="badge badge-gray">{{ t('common.disabled') }}</span>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
 
@@ -471,7 +526,7 @@
 
           <template #cell-actions="{ row }">
             <a v-if="!row.key" href="/settings/app-grants" class="text-primary-600">{{ t('apps.grants') }}</a>
-            <div v-else class="flex items-center gap-1 max-lg:flex-wrap">
+            <div v-else class="key-row-actions flex items-center gap-1 max-lg:flex-wrap">
               <button
                 v-if="isCodexQuickConfigPlatform(row.group?.platform)"
                 @click="openCodexQuickConfigModal(row)"
@@ -488,7 +543,8 @@
                 @click="openUseKeyModal(row)"
                 :disabled="row.group?.platform === 'openai' && publicSettingsLoading"
                 data-testid="use-key-button"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-green-50 hover:text-green-600 disabled:opacity-50 dark:hover:bg-green-900/20 dark:hover:text-green-400"
+                :title="t('keys.useKey')"
+                class="key-use flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-green-50 hover:text-green-600 disabled:opacity-50 dark:hover:bg-green-900/20 dark:hover:text-green-400"
               >
                 <Icon name="terminal" size="sm" />
                 <span class="text-xs">{{ t('keys.useKey') }}</span>
@@ -499,6 +555,7 @@
                 @click="importToCcswitch(row)"
                 :disabled="row.group?.platform === 'openai' && publicSettingsLoading"
                 data-testid="ccswitch-import-button"
+                :title="t('keys.importToCcSwitch')"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
               >
                 <Icon name="upload" size="sm" />
@@ -518,6 +575,7 @@
               <!-- Toggle Status Button -->
               <button
                 @click="toggleKeyStatus(row)"
+                :title="row.status === 'active' ? t('keys.disable') : t('keys.enable')"
                 :class="[
                   'flex flex-col items-center gap-0.5 rounded-lg p-1.5 transition-colors',
                   row.status === 'active'
@@ -532,6 +590,7 @@
               <!-- Edit Button -->
               <button
                 @click="editKey(row)"
+                :title="t('common.edit')"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
               >
                 <Icon name="edit" size="sm" />
@@ -540,6 +599,7 @@
               <!-- Delete Button -->
               <button
                 @click="confirmDelete(row)"
+                :title="t('common.delete')"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
               >
                 <Icon name="trash" size="sm" />
@@ -556,7 +616,7 @@
               @action="showCreateModal = true"
             />
           </template>
-        </DataTable>
+        </component>
       </template>
 
       <template #pagination>
@@ -1361,6 +1421,9 @@
 
 <script setup lang="ts">
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
+import KeyCards from '@/components/keys/KeyCards.vue'
 import UserKeyRiskNotices from '@/features/ip-audit/UserKeyRiskNotices.vue'
 	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
 	import { useI18n } from 'vue-i18n'
@@ -1439,6 +1502,11 @@ const authStore = useAuthStore()
 const onboardingStore = useOnboardingStore()
 const { copyToClipboard: clipboardCopy } = useClipboard()
 
+const desktop = useSimpleDesktop()
+const viewMode = useLocalStorage('api-key-desktop-view', 'cards', { writeDefaults: false })
+const showCards = computed(() => desktop.value && viewMode.value !== 'table')
+const [DefineKeyActions, KeyActions] = createReusableTemplate()
+
 const allColumns = computed<Column[]>(() => [
   { key: 'name', label: t('common.name'), sortable: true },
   { key: 'id', label: t('keys.id'), sortable: true },
@@ -1455,6 +1523,10 @@ const allColumns = computed<Column[]>(() => [
   { key: 'actions', label: t('common.actions'), sortable: false }
 ])
 
+const cardSortOptions = computed(() => allColumns.value
+  .filter(column => column.sortable)
+  .map(column => ({ value: column.key, label: column.label })))
+
 const ALWAYS_VISIBLE_COLUMNS = new Set(['name', 'actions'])
 const DEFAULT_HIDDEN_COLUMNS = ['id', 'rate_limit', 'last_used_at', 'last_used_ip']
 const HIDDEN_COLUMNS_KEY = 'api-key-hidden-columns'
@@ -1469,7 +1541,10 @@ const toggleableColumns = computed(() =>
   allColumns.value.filter((col) => !ALWAYS_VISIBLE_COLUMNS.has(col.key))
 )
 
+// Cards have room for all fields by default. An explicit column choice applies to both views.
 const hiddenColumns = reactive<Set<string>>(new Set())
+const hasColumnPreference = ref(false)
+const showAllCardFields = computed(() => showCards.value && !hasColumnPreference.value)
 
 const saveColumnsToStorage = () => {
   try {
@@ -1494,6 +1569,7 @@ const loadSavedColumns = () => {
           !ALWAYS_VISIBLE_COLUMNS.has(key)
         )
         .forEach((key) => hiddenColumns.add(key))
+      hasColumnPreference.value = true
       const storedVersion = Number(localStorage.getItem(COLUMN_SETTINGS_VERSION_KEY) ?? '1')
       if (storedVersion < COLUMN_SETTINGS_VERSION) {
         for (let v = storedVersion + 1; v <= COLUMN_SETTINGS_VERSION; v++) {
@@ -1519,6 +1595,8 @@ const loadSavedColumns = () => {
 
 const toggleColumn = (key: string) => {
   if (ALWAYS_VISIBLE_COLUMNS.has(key)) return
+  if (showAllCardFields.value) hiddenColumns.clear()
+  hasColumnPreference.value = true
   if (hiddenColumns.has(key)) {
     hiddenColumns.delete(key)
   } else {
@@ -1527,10 +1605,10 @@ const toggleColumn = (key: string) => {
   saveColumnsToStorage()
 }
 
-const isColumnVisible = (key: string) => !hiddenColumns.has(key)
+const isColumnVisible = (key: string) => showAllCardFields.value || !hiddenColumns.has(key)
 
 const columns = computed<Column[]>(() =>
-  allColumns.value.filter((col) => ALWAYS_VISIBLE_COLUMNS.has(col.key) || !hiddenColumns.has(col.key))
+  allColumns.value.filter((col) => ALWAYS_VISIBLE_COLUMNS.has(col.key) || isColumnVisible(col.key))
 )
 
 const apiKeys = ref<ApiKey[]>([])
@@ -1538,8 +1616,10 @@ const selectedIds = ref<number[]>([])
 const showBulkEditModal = ref(false)
 const selectedApiKeys = computed(() => apiKeys.value.filter((key) => selectedIds.value.includes(key.id)))
 
+const selectableIds = computed(() => apiKeys.value.filter(key => key.key).map(key => key.id))
+
 const handleSelectionChange = (ids: Array<string | number>) => {
-  const visibleIds = new Set(apiKeys.value.filter(key => key.key).map((key) => key.id))
+  const visibleIds = new Set(selectableIds.value)
   selectedIds.value = [...new Set(ids.map(Number))].filter((id) => visibleIds.has(id))
 }
 

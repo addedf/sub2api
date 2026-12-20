@@ -13,12 +13,17 @@ import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { lotteryAPI } from '@/api/lottery'
 import { useLotteryStore } from '@/stores/lottery'
+import { isSimpleDesktopPage, provideSimpleDesktop } from '@/composables/useSimpleDesktop'
 import { applySiteTheme, normalizeSiteTheme, useSiteTheme } from '@/composables/useSiteTheme'
 
 const router = useRouter()
 const route = useRoute()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+provideSimpleDesktop(computed(() =>
+  isSimpleDesktopPage(route, authStore, appStore.cachedPublicSettings?.home_content)
+))
+
 const subscriptionStore = useSubscriptionStore()
 const announcementStore = useAnnouncementStore()
 const adminComplianceStore = useAdminComplianceStore()

@@ -1,3 +1,5 @@
+import { computed } from 'vue'
+import * as desktop from '@/composables/useSimpleDesktop'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 
@@ -48,6 +50,7 @@ function mountHome(settings: Record<string, unknown> = {}) {
     global: {
       stubs: {
         RouterLink: RouterLinkStub,
+        ThemePicker: true,
         LocaleSwitcher: { template: '<div data-testid="locale-switcher" />' },
         Icon: { template: '<span data-testid="icon" />' },
       },
@@ -75,6 +78,26 @@ describe('HomeView compact mode', () => {
     appStore.fetchPublicSettings.mockClear()
     localStorage.clear()
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
+  })
+
+  it('shows the desktop hero with the real site settings and navigation', () => {
+    vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValueOnce(computed(() => true))
+    const wrapper = mountHome({ doc_url: 'https://example.test/docs', model_plaza_enabled: true })
+    expect(wrapper.get('.desktop-hero h1').text()).toBe('Test site')
+    expect(wrapper.get('.hero-copy').text()).toBe('Test subtitle')
+    expect(wrapper.find('a[href="https://example.test/docs"]').exists()).toBe(true)
+    expect(modelPlazaDestination(wrapper)).toBe('/model-plaza')
+    expect(wrapper.find('.terminal-container').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('respects compact mode on desktop without adding feature sections', () => {
+    vi.spyOn(desktop, 'useSimpleDesktop').mockReturnValueOnce(computed(() => true))
+    const wrapper = mountHome({ compact_home_enabled: true })
+    expect(wrapper.get('[data-testid="compact-home"] .desktop-hero').text()).toContain('Test subtitle')
+    expect(wrapper.find('#features').exists()).toBe(false)
+    expect(wrapper.find('.gateway-features').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('renders custom HTML ahead of compact mode', () => {

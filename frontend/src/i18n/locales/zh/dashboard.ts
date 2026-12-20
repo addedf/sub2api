@@ -91,6 +91,8 @@ export default {
     },
     allGroups: '全部分组',
     allStatus: '全部状态',
+    cardsView: '卡片',
+    tableView: '表格',
     columnSettings: '列设置',
     columnAlwaysVisible: '该列固定显示，不可隐藏',
     createKey: '创建密钥',

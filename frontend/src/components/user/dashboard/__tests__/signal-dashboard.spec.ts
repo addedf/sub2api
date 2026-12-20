@@ -5,12 +5,14 @@ import type { UserDashboardStats } from '@/api/usage'
 import type { PlatformQuotaItem, UsageLog } from '@/types'
 import { applySiteTheme, DEFAULT_SITE_THEME, setColorModePreference, setThemePreset } from '@/composables/useSiteTheme'
 
+const desktop = ref(false)
 const preferredMotion = ref('no-preference')
 const canUseBatchImage = ref(false)
 const push = vi.fn()
 const refreshBatchImageAccess = vi.fn()
 const publicSettings = { usage_show_upstream_response_model_to_users: false }
 
+vi.mock('@/composables/useSimpleDesktop', () => ({ useSimpleDesktop: () => desktop }))
 vi.mock('vue-i18n', async (original) => ({ ...await original<typeof import('vue-i18n')>(), useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@vueuse/core', async (original) => ({ ...await original<typeof import('@vueuse/core')>(), usePreferredReducedMotion: () => preferredMotion }))
 vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
@@ -69,6 +71,7 @@ const chartStubs = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  desktop.value = false
   localStorage.clear()
   setThemePreset(null)
   applySiteTheme(DEFAULT_SITE_THEME, { colorMode: true })
@@ -89,6 +92,25 @@ describe('SIGNAL dashboard accounting and access contracts', () => {
     expect(push).not.toHaveBeenCalled()
     await wrapper.setProps({ rankExpanded: true })
     expect(wrapper.get(selector).attributes('aria-expanded')).toBe('true')
+  })
+
+  it('shows the same accounting on the desktop and handles a zero token total', async () => {
+    desktop.value = true
+    const wrapper = mount(Stats, { props: { stats, balance: 1234.567, isSimple: false } })
+    const costs = wrapper.get('.desktop-summary .costs').text()
+    for (const value of ['$1,234.57', '$1.2345', '$2.3456', '$5.0000', '$10.0000']) expect(costs).toContain(value)
+    const tokens = wrapper.findAll('.token-row')
+    expect(tokens[0].get('.parts > div:last-child').text()).toContain('dashboard.cache5050%')
+    expect(tokens[1].get('.parts > div:last-child').text()).toContain('dashboard.cache33066%')
+    await wrapper.setProps({ isSimple: true, stats: { ...stats, today_tokens: 0, today_input_tokens: 0,
+      today_output_tokens: 0, today_cache_read_tokens: 0, today_cache_creation_tokens: 0 } })
+    expect(wrapper.find('.balance').exists()).toBe(false)
+    expect(wrapper.find('.signal-platforms').exists()).toBe(false)
+    expect(wrapper.get('.token-row').text()).not.toContain('NaN')
+    expect(wrapper.get('.token-row').findAll('.meter span').map(el => el.element.getAttribute('style'))).toEqual(
+      Array(3).fill(expect.stringContaining('width: 0%'))
+    )
+    wrapper.unmount()
   })
 
   it('keeps balance rounding, actual/standard costs and both cache sums', () => {

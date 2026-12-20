@@ -2,7 +2,8 @@
   <AuthLayout>
     <div class="space-y-6">
       <!-- Title -->
-      <div class="text-center">
+      <SimpleAuthTabs v-if="showAuthTabs" page="register" :alternate="alternateRoute" />
+      <div v-else class="text-center">
         <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
           {{ t('auth.createAccount') }}
         </h2>
@@ -354,11 +355,11 @@
     </div>
 
     <!-- Footer -->
-    <template #footer>
+    <template v-if="!showAuthTabs" #footer>
       <p class="text-gray-500 dark:text-dark-400">
         {{ t('auth.alreadyHaveAccount') }}
         <router-link
-          :to="appRedirect ? { path: '/login', query: { redirect: appRedirect } } : '/login'"
+          :to="alternateRoute"
           class="font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
         >
           {{ t('auth.signIn') }}
@@ -374,6 +375,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { registrationRedirect } from '@/utils/embedded-url'
 import { useI18n } from 'vue-i18n'
 import { AuthLayout } from '@/components/layout'
+import SimpleAuthTabs from '@/components/layout/SimpleAuthTabs.vue'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import LinuxDoOAuthSection from '@/components/auth/LinuxDoOAuthSection.vue'
 import OidcOAuthSection from '@/components/auth/OidcOAuthSection.vue'
 import WechatOAuthSection from '@/components/auth/WechatOAuthSection.vue'
@@ -414,6 +417,8 @@ const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
 const router = useRouter()
 const route = useRoute()
 const appRedirect = computed(() => registrationRedirect(route.query?.redirect))
+const simpleDesktop = useSimpleDesktop()
+const alternateRoute = computed(() => appRedirect.value ? { path: '/login', query: { redirect: appRedirect.value } } : '/login')
 const authStore = useAuthStore()
 const lotteryVisitLoading = ref(false)
 const lotteryInviteNotice = ref(''), lotteryInviteName = ref('')
@@ -430,6 +435,7 @@ const confirmPassword = ref('')
 
 // Public settings
 const registrationEnabled = ref<boolean>(true)
+const showAuthTabs = computed(() => simpleDesktop.value && settingsLoaded.value && registrationEnabled.value)
 const emailVerifyEnabled = ref<boolean>(false)
 // Public settings are injected into the app store before Vue mounts. Use that
 // value for the first render so a disabled promo-code field never flashes

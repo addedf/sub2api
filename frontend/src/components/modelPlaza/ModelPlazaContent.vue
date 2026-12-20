@@ -1,12 +1,12 @@
 <template>
-  <div class="space-y-5">
+  <div class="space-y-5" :class="{ 'plaza-desktop': simpleDesktop }">
     <!-- 页头(独立形态下展示标题;后台形态 AppHeader 已有页面标题) -->
     <div v-if="!embedded">
       <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">{{ t('modelPlaza.title') }}</h1>
       <p class="mt-1.5 text-sm text-gray-500 dark:text-dark-400">{{ t('modelPlaza.description') }}</p>
     </div>
 
-    <div v-if="!loading && !error && response" class="rounded-2xl border border-gray-100 bg-white px-5 py-4 dark:border-dark-700 dark:bg-dark-800/50" data-testid="plaza-currency">
+    <div v-if="!loading && !error && response" class="plaza-currency rounded-2xl border border-gray-100 bg-white px-5 py-4 dark:border-dark-700 dark:bg-dark-800/50" data-testid="plaza-currency">
       <div v-if="priceDisplay" class="flex flex-wrap items-center justify-between gap-3">
         <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ t('modelPlaza.currency.customerLabel', { currency: priceDisplay.settings.customer_currency }) }}</span>
         <span class="text-xs text-gray-500 dark:text-dark-400">{{ t('modelPlaza.currency.reference', { rate: exchangeRateLabel }) }}</span>
@@ -60,7 +60,24 @@
 
       <!-- 分组分节的模型清单(默认按生效倍率升序) -->
       <div v-if="filteredGroups.length > 0" class="space-y-5">
-        <PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g" :price-display="priceDisplay" />
+        <div v-if="simpleDesktop" class="flex items-center justify-between">
+          <p class="text-sm font-semibold" role="status">{{ t('dashboard.model') }} · {{ modelCount }}</p>
+          <div class="customer-segments">
+            <button type="button" :aria-pressed="cards" @click="cards = true"><Icon name="grid" size="xs" />{{ t('keys.cardsView') }}</button>
+            <button type="button" :aria-pressed="!cards" @click="cards = false"><Icon name="menu" size="xs" />{{ t('keys.tableView') }}</button>
+          </div>
+        </div>
+        <PlazaGroupSection
+          v-for="g in filteredGroups"
+          :key="g.id"
+          :group="g"
+          :cards="simpleDesktop && cards"
+          :price-display="priceDisplay"
+          @details="detail = { ...g, models: [$event] }"
+        />
+        <BaseDialog v-if="detail" show width="full" :title="detail.models[0].name" @close="detail = null">
+          <PlazaGroupSection :group="detail" :price-display="priceDisplay" />
+        </BaseDialog>
       </div>
       <div
         v-else
@@ -77,6 +94,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import BaseDialog from '@/components/common/BaseDialog.vue'
+import { useSimpleDesktop } from '@/composables/useSimpleDesktop'
 import Icon from '@/components/icons/Icon.vue'
 import PlazaFilterBar from './PlazaFilterBar.vue'
 import PlazaGroupSection from './PlazaGroupSection.vue'
@@ -93,6 +112,10 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const simpleDesktop = useSimpleDesktop()
+const cards = ref(true)
+const detail = ref<ModelPlazaGroup | null>(null)
+watch(simpleDesktop, () => { detail.value = null })
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -170,9 +193,23 @@ const filteredGroups = computed(() => {
     (a, b) => effectiveRate(a) - effectiveRate(b) || a.name.localeCompare(b.name)
   )
 })
+
+const modelCount = computed(() =>
+  new Set(filteredGroups.value.flatMap(g => g.models.map(m => m.platform + ':' + m.name))).size
+)
 </script>
 
 <style scoped>
+.plaza-desktop .plaza-currency,
+.plaza-desktop .plaza-description {
+  background: color-mix(in srgb, var(--signal-surface) 74%, transparent);
+  border: 0;
+  border-left: 3px solid var(--signal-accent);
+  padding: 11px 16px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
 .plaza-description {
   line-height: 1.7;
   overflow-wrap: anywhere;

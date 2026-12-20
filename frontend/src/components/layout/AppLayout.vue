@@ -10,7 +10,7 @@
     <!-- Main Content Area -->
     <div
       class="app-content relative min-h-screen transition-all duration-300"
-      :class="[sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64']"
+      :class="[sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64', { 'rail-collapsed': sidebarCollapsed }]"
     >
       <!-- Header -->
       <AppHeader />
